@@ -1,0 +1,13 @@
+node_modules/
+dist/
+target/
+.angular/
+.idea/
+.vscode/
+.env*
+data/
+*.log
+*.key
+*.jks
+*.pem
+.DS_Store
