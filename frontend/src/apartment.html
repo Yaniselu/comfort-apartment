@@ -75,7 +75,7 @@
         {{t('Locație','Location')}}
       </button>
       <button class="btn" [class.dark]="panel()===2" (click)="panel.set(2)">
-        Check-in
+        {{t('Check-in','Check-in')}}
       </button>
     </div>
     @switch(panel()){ @case(0){
@@ -102,6 +102,7 @@
     </div>
     } @case(2){
     <div class="enter">
+      <ca-rules/>
       <p>
         {{t('Folosește codul trimis de gazdă pentru a vedea cum intri în bloc,
         unde parchezi și cum te conectezi la Wi-Fi.','Use your host’s code for
@@ -117,7 +118,7 @@
         routerLink="/tur"
         [queryParams]="{camera:current().room}"
         class="btn white"
-        ><i-co name="play" [s]="18" />{{t("Tur foto","Photo tour")}}</a
+        ><i-co name="play" [s]="18" />{{t("Tur 3D","3D tour")}}</a
       >
       <a
         class="btn dark"
@@ -130,6 +131,7 @@
     </div>
   </section>
 </section>
+@if(panel()!==2){<ca-rules/>}
 <dialog
   #viewer
   class="viewer"

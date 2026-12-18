@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "scripts": {
     "start": "ng serve --proxy-config proxy.json",
-    "build": "ng build"
+    "build": "ng build && node make-errors.mjs"
   },
   "dependencies": {
     "@angular/common": "22.3.4",
@@ -13,6 +13,7 @@
     "@angular/forms": "22.3.4",
     "@angular/platform-browser": "22.3.4",
     "@angular/router": "22.3.4",
+    "@fontsource-variable/noto-sans": "^5.3.1",
     "@fontsource/poppins": "5.3.1",
     "@lucide/angular": "1.94.0",
     "rxjs": "~7.8.2",

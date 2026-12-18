@@ -1,3 +1,4 @@
+import { Rules } from "./rules";
 import { Component, inject, signal } from "@angular/core";
 import { Ui, Icon, fair, MapLinks, booking } from "./shared";
 import { RouterLink } from "@angular/router";
@@ -132,69 +133,98 @@ export class Info {
 }
 
 @Component({
-  template: ` <article class="panel pad legal" lang="ro">
-    <h1>Confidențialitate și termeni</h1>
-    <h2>Despre acest ghid</h2>
-    <p>
-      Comfort Apartment, Craiova. Site-ul prezintă apartamentul și oferă
-      instrucțiuni oaspeților. Pentru contact, rezervări, prețuri și condițiile
-      contractuale folosește
-      <a [href]="booking" target="_blank" rel="noopener noreferrer"
-        >pagina proprietății pe Booking.com</a
-      >. Aici nu se încheie rezervări și nu se fac plăți. Cele 20 de fotografii
-      ale apartamentului sunt oferite de gazdă. Turul cinematic folosește
-      exclusiv aceste fotografii. În galerie le poți vedea integral, inclusiv
-      detaliile din bucătărie și baie.
-    </p>
+  template: `<article class="panel pad legal">
+    <h1>{{ t("Politica de confidențialitate", "Privacy policy") }}</h1>
+    <h2>{{ t("Operator și contact", "Operator and contact") }}</h2>
+    <p>Comfort Apartment · Craiova, {{ t("România", "Romania") }}</p>
     @if (operator()) {
-      <h2>Operator și contact</h2>
       <p class="preserve">{{ operator() }}</p>
     }
-    <h2>Ce date folosim</h2>
+    <a [href]="booking" target="_blank" rel="noopener noreferrer"
+      >{{ t("Contact gazdă", "Host contact") }} · Booking.com</a
+    >
+    <h2>{{ t("Date personale", "Personal data") }}</h2>
     <p>
-      Pentru accesul la instrucțiunile de cazare folosim un identificator
-      aleatoriu, amprenta criptografică a codului și intervalul sejurului.
-      Temeiul este executarea contractului de cazare, art. 6 alin. (1) lit. b
-      GDPR. Accesul se încheie automat la expirare. Codurile expirate sunt
-      eliminate la următoarea actualizare a ghidului sau a sesiunii de
-      administrare.
+      {{
+        t(
+          "Pentru executarea contractului de cazare (art. 6.1.b GDPR), ghidul folosește perioada sejurului, un identificator aleatoriu și amprenta codului. Accesul expiră la finalul perioadei. Înregistrările expirate sunt eliminate la următoarea actualizare administrativă. Păstrează codul secret.",
+          "To fulfil the stay contract (GDPR Art. 6.1.b), the guide uses stay dates, a random ID and a code hash. Access expires at the end of the agreed period. Expired records are removed at the next administrative update. Keep your code private."
+        )
+      }}
     </p>
     <p>
-      Pentru prevenirea abuzurilor, serverul folosește temporar adresa IP a
-      conexiunii în contoare pe minut, pe baza interesului legitim de
-      securitate, art. 6 alin. (1) lit. f GDPR. Un cod este necesar numai pentru
-      accesul la datele private. Solicită ajutor gazdei dacă nu poți folosi
-      ghidul. Nu distribui codul sau informațiile din acesta.
+      {{
+        t(
+          "Pentru prevenirea abuzurilor (interes legitim, art. 6.1.f GDPR), serverul limitează cererile pe minut folosind adresa IP. Furnizorul de găzduire poate prelucra date tehnice. Serviciile externe deschise prin linkuri aplică propriile politici. Hărțile primesc destinația selectată.",
+          "To prevent abuse (legitimate interest, GDPR Art. 6.1.f), the server limits requests per minute using your IP address. The hosting provider may process technical data. External links lead to services with their own policies. Maps receive the selected destination."
+        )
+      }}
+    </p>
+    <a
+      href="https://vercel.com/legal/privacy-policy"
+      target="_blank"
+      rel="noopener noreferrer"
+      >Vercel · {{ t("Confidențialitate", "Privacy") }}</a
+    >
+    <h2>{{ t("Cookie-uri și preferințe", "Cookies & preferences") }}</h2>
+    <p>
+      {{
+        t(
+          "Fără reclame sau analiză de trafic. Cu acordul tău, memorăm limba pe acest dispozitiv timp de 180 de zile.",
+          "No ads or analytics. With your permission, we remember your language on this device for 180 days."
+        )
+      }}
     </p>
     <p>
-      Aplicația nu setează cookie-uri de analiză sau publicitate. Limba și
-      favoritele rămân doar în memoria paginii. Nu facem profilare. Linkurile
-      deschise voluntar către Google Maps, Waze, Booking.com, Bolt sau Uber duc
-      la servicii cu propriile politici. Navigarea transmite destinația
-      selectată serviciului ales.
+      {{
+        t(
+          "Stocarea locală păstrează alegerea pentru 180 de zile. Poți retrage acordul oricând selectând doar opțiunea necesară. Favoritele rămân în memorie până la reîncărcare. Accesul protejat Vercel poate utiliza cookie-uri tehnice.",
+          "Local storage keeps your choice for 180 days. Withdraw consent at any time by choosing essential only. Saved photos stay in memory until reload. Protected Vercel access may use technical cookies."
+        )
+      }}
     </p>
-    <h2>Drepturile tale</h2>
+    <button class="btn white" (click)="ui.preferences()">
+      {{ t("Setări cookie-uri", "Cookie settings") }}
+    </button>
+    <h2>{{ t("Drepturile tale", "Your rights") }}</h2>
     <p>
-      Poți solicita acces, rectificare, ștergere, restricționare, portabilitate
-      sau opoziție, după caz, contactând gazda. Poți depune o plângere la
-      <a
-        href="https://www.dataprotection.ro/"
-        target="_blank"
-        rel="noopener noreferrer"
-        >ANSPDCP</a
-      >. Pentru informații despre protecția consumatorilor vezi
-      <a href="https://anpc.ro/" target="_blank" rel="noopener noreferrer"
-        >ANPC</a
-      >.
+      {{
+        t(
+          "Contactează gazda pentru acces, rectificare, ștergere, restricționare, portabilitate sau opoziție, după caz. Pentru reclamații privind datele personale te poți adresa ANSPDCP. Pentru drepturile consumatorilor și soluționarea alternativă a litigiilor, consultă ANPC.",
+          "Contact the host for access, correction, erasure, restriction, portability or objection where applicable. You may complain to ANSPDCP about personal data. For consumer rights and alternative dispute resolution, see ANPC."
+        )
+      }}
     </p>
-    <h2>Surse și licențe</h2>
+    <a
+      href="https://www.dataprotection.ro/"
+      target="_blank"
+      rel="noopener noreferrer"
+      >ANSPDCP</a
+    >
+    ·
+    <a href="https://anpc.ro/" target="_blank" rel="noopener noreferrer"
+      >ANPC</a
+    >
+    ·
+    <a
+      href="https://anpc.ro/ce-este-sal/"
+      target="_blank"
+      rel="noopener noreferrer"
+      >ANPC · SAL</a
+    >
+    <h2>{{ t("Surse și licențe", "Credits and licences") }}</h2>
     <p>
-      Estimările de distanță, cost și capacitate sunt orientative. Verifică
-      ofertele în aplicațiile de transport. Date geografice ©
+      ©
       <a href="https://www.openstreetmap.org/copyright"
         >OpenStreetMap contributors</a
-      >. Fotografii din Craiova redimensionate, comprimate și încadrate pentru
-      ecran, sub licențele indicate.
+      >
+      ·
+      {{
+        t(
+          "Fotografiile orașului au fost redimensionate, comprimate și încadrate pentru ecran.",
+          "City photos have been resized, compressed and cropped for display."
+        )
+      }}
     </p>
     <ul>
       @for (f of credits; track f[0]) {
@@ -217,11 +247,15 @@ export class Info {
     </ul>
     <p>
       <a href="/poppins-license.txt">Poppins (OFL)</a> ·
-      <a href="/lucide-license.txt">Lucide</a>
+      <a href="/lucide-license.txt">Lucide</a> ·
+      <a href="/noto-license.txt">Noto Sans (OFL)</a> ·
+      <a href="/flags/license.txt">flag-icons (MIT)</a>
     </p>
   </article>`,
 })
 export class Legal {
+  ui = inject(Ui);
+  t = this.ui.t;
   booking = booking;
   operator = signal("");
   constructor() {
@@ -257,4 +291,37 @@ export class Legal {
     ],
     ["Craiova_-_Centrul.JPG", "Piața Mihai Viteazul", "Mvelam", "by-sa/3.0"],
   ];
+}
+
+@Component({
+  imports: [Rules],
+  template: `<article class="panel pad legal">
+    <h1>{{ t("Termeni și condiții", "Terms and conditions") }}</h1>
+    <ca-rules />
+    <h2>{{ t("Condiții de cazare", "Stay terms") }}</h2>
+    <p>
+      {{
+        t(
+          "Acest ghid nu preia rezervări sau plăți. Pentru tarife, anulări, plăți și orele de sosire și plecare, consultă oferta și confirmarea rezervării pe Booking.com.",
+          "This guide accepts no bookings or payments. Check your Booking.com offer and confirmation for rates, cancellations, payments and arrival and departure times."
+        )
+      }}
+    </p>
+    <p>
+      {{
+        t(
+          "Turul folosește fotografiile gazdei. Adâncimea și mișcarea camerei sunt simulate. Distanțele și costurile de transport sunt estimări.",
+          "The tour uses the host’s photos. Depth and camera movement are simulated. Distances and transport costs are estimates."
+        )
+      }}
+    </p>
+
+    <a [href]="booking" target="_blank" rel="noopener noreferrer"
+      >{{ t("Contact gazdă", "Host contact") }} · Booking.com</a
+    >
+  </article>`,
+})
+export class Terms {
+  t = inject(Ui).t;
+  booking = booking;
 }

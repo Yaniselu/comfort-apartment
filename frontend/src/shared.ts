@@ -1,7 +1,18 @@
-import { Component, Injectable, input, signal } from "@angular/core";
+import type { dictionary } from "./translations";
+import {
+  Component,
+  Injectable,
+  input,
+  signal,
+  computed,
+  effect,
+} from "@angular/core";
 import {
   LucideDynamicIcon,
   LucideHouse,
+  LucideBan,
+  LucideCigarette,
+  LucidePawPrint,
   LucideZoomIn,
   LucideZoomOut,
   LucidePause,
@@ -12,13 +23,11 @@ import {
   LucideBedDouble,
   LucideHeart,
   LucideMapPin,
-  LucideGlobe,
   LucideChevronDown,
   LucideChevronLeft,
   LucideChevronRight,
   LucideArrowRight,
   LucideArrowUpRight,
-  LucideArrowLeft,
   LucideArrowDown,
   LucideX,
   LucideWifi,
@@ -47,12 +56,8 @@ import {
   LucidePlus,
   LucideTrainFront,
   LucidePlane,
-  LucideSparkles,
-  LucideTicket,
   LucideEye,
   LucideEyeOff,
-  LucideScan,
-  LucideCalendarDays,
   LucideParkingCircle,
   LucideMouse,
   LucideMapPinned,
@@ -60,15 +65,16 @@ import {
   LucideTrash,
   LucideLogOut,
   LucideSnowflake,
-  LucideUsers,
   LucideRoute,
   LucideExpand,
   LucideCirclePlay,
-  LucideStar,
 } from "@lucide/angular";
 
 export const icons = {
   house: LucideHouse,
+  ban: LucideBan,
+  cigarette: LucideCigarette,
+  pet: LucidePawPrint,
   zoom: LucideZoomIn,
   unzoom: LucideZoomOut,
   pause: LucidePause,
@@ -79,13 +85,11 @@ export const icons = {
   bed: LucideBedDouble,
   heart: LucideHeart,
   pin: LucideMapPin,
-  globe: LucideGlobe,
   down: LucideChevronDown,
   left: LucideChevronLeft,
   right: LucideChevronRight,
   next: LucideArrowRight,
   up: LucideArrowUpRight,
-  back: LucideArrowLeft,
   below: LucideArrowDown,
   x: LucideX,
   wifi: LucideWifi,
@@ -114,12 +118,8 @@ export const icons = {
   plus: LucidePlus,
   train: LucideTrainFront,
   plane: LucidePlane,
-  spark: LucideSparkles,
-  ticket: LucideTicket,
   eye: LucideEye,
   closed: LucideEyeOff,
-  scan: LucideScan,
-  calendar: LucideCalendarDays,
   parking: LucideParkingCircle,
   mouse: LucideMouse,
   location: LucideMapPinned,
@@ -127,11 +127,9 @@ export const icons = {
   trash: LucideTrash,
   logout: LucideLogOut,
   snow: LucideSnowflake,
-  people: LucideUsers,
   route: LucideRoute,
   expand: LucideExpand,
   play: LucideCirclePlay,
-  star: LucideStar,
 };
 export type IconName = keyof typeof icons;
 @Component({
@@ -146,12 +144,101 @@ export class Icon {
   s = input(21);
 }
 
+export const languages = [
+  { code: "ro", name: "Română", flag: "ro" },
+  { code: "bg", name: "Български", flag: "bg" },
+  { code: "es", name: "Español", flag: "es" },
+  { code: "pt", name: "Português", flag: "pt" },
+  { code: "sr", name: "Srpski", flag: "rs" },
+  { code: "el", name: "Ελληνικά", flag: "gr" },
+  { code: "en", name: "English", flag: "gb" },
+] as const;
+type Locale = (typeof languages)[number]["code"];
+const prefKey = "comfort.preferences.v1";
+function readPolicy(): { until: number; save: boolean; locale: Locale } | null {
+  try {
+    const data = JSON.parse(localStorage.getItem(prefKey) || "null");
+    if (
+      data &&
+      typeof data.save === "boolean" &&
+      typeof data.until === "number" &&
+      data.until > Date.now()
+    )
+      return {
+        until: data.until,
+        save: data.save,
+        locale:
+          data.save && languages.some((l) => l.code === data.locale)
+            ? data.locale
+            : "ro",
+      };
+    localStorage.removeItem(prefKey);
+  } catch {
+    /* Storage is optional, even in a restricted browser. */
+  }
+  return null;
+}
 @Injectable({ providedIn: "root" })
 export class Ui {
-  en = signal(false);
+  private policy = readPolicy();
+  lang = signal<Locale>(this.policy?.locale || "ro");
+  current = computed(() => languages.find((l) => l.code === this.lang())!);
+  notice = signal(!this.policy);
+  private messages = signal<typeof dictionary | undefined>(undefined);
+  requested = signal(false);
+  preferences() {
+    this.requested.set(true);
+    this.notice.set(true);
+  }
+  constructor() {
+    effect(() => {
+      const locale = this.lang();
+      document.documentElement.lang = locale === "sr" ? "sr-Latn" : locale;
+      if (locale !== "ro" && locale !== "en" && !this.messages())
+        import("./translations")
+          .then((m) => this.messages.set(m.dictionary))
+          .catch(() => this.switchLocale("ro"));
+    });
+  }
+  choose(save: boolean) {
+    this.policy = {
+      until: Date.now() + 180 * 86400000,
+      save,
+      locale: this.lang(),
+    };
+    this.requested.set(false);
+    this.persist();
+    this.notice.set(false);
+  }
+  switchLocale(code: Locale) {
+    this.lang.set(code);
+    if (this.policy?.save) this.persist();
+  }
+  private persist() {
+    if (!this.policy) return;
+    const { until, save } = this.policy;
+    try {
+      localStorage.setItem(
+        prefKey,
+        JSON.stringify({
+          until,
+          save,
+          ...(save ? { locale: this.lang() } : {}),
+        }),
+      );
+    } catch {
+      /* A blocked browser still supports the current view. */
+    }
+  }
   toast = signal("");
   timer = 0;
-  t = (ro: string, en: string) => (this.en() ? en : ro);
+  t = (ro: string, en: string): string => {
+    const code = this.lang();
+    if (code === "ro") return ro;
+    if (code === "en") return en;
+    const key = en.replace(/\s+/g, " ").trim();
+    return this.messages()?.get(key)?.[code] ?? en;
+  };
   notify(msg: string) {
     clearTimeout(this.timer);
     this.toast.set(msg);

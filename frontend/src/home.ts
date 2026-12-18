@@ -9,10 +9,11 @@ import {
   Injectable,
   afterNextRender,
 } from "@angular/core";
-import { ActivatedRoute, RouterLink } from "@angular/router";
-import { Ui, Icon, booking, IconName } from "./shared";
-import { rooms, photos } from "./photos";
+import { RouterLink } from "@angular/router";
+import { Ui, Icon, booking } from "./shared";
+import { rooms, photos, route } from "./photos";
 
+import { DepthStage } from "./depth";
 import { Places } from "./places";
 
 @Injectable({ providedIn: "root" })
@@ -26,13 +27,29 @@ export class Gallery {
 }
 @Component({
   selector: "ca-home",
-  imports: [Icon, RouterLink, Places],
+  imports: [Icon, RouterLink, Places, DepthStage],
   templateUrl: "./home.html",
 })
 export class Home {
   t = inject(Ui).t;
   gallery = inject(Gallery);
   rooms = rooms;
+  // Begin the home walk at the hero viewpoint and return to the entrance.
+  ids = [...route.slice(1), route[0]];
+  walk = this.ids.map((id) =>
+    rooms.findIndex((r) => r.file === photos.find((p) => p.id === id)!.room),
+  );
+  frameIndex = computed(() =>
+    Math.min(
+      this.ids.length - 1,
+      Math.floor(this.progress() * this.ids.length),
+    ),
+  );
+  currentPhoto = computed(() =>
+    this.inTour() && !this.video()
+      ? this.ids[this.frameIndex()]
+      : this.rooms[this.current()].id,
+  );
   booking = booking;
   stage = viewChild.required<ElementRef<HTMLElement>>("stage");
   movie = viewChild<ElementRef<HTMLVideoElement>>("movie");
@@ -45,9 +62,7 @@ export class Home {
   touchY = 0;
   frame = 0;
   last = 0;
-  saved = computed(() =>
-    this.gallery.saved().includes(this.rooms[this.current()].id),
-  );
+  saved = computed(() => this.gallery.saved().includes(this.currentPhoto()));
   constructor() {
     afterNextRender(() => {
       fetch("/api/public")
@@ -74,11 +89,22 @@ export class Home {
         top:
           idx === 0
             ? 0
-            : el.offsetTop +
-              this.distance() * (idx / this.rooms.length + 0.065),
+            : el.offsetTop -
+              this.stickyTop() +
+              this.distance() *
+                (this.video()
+                  ? (idx + 0.13) / this.rooms.length
+                  : (this.walk.indexOf(idx) + 0.16) / this.ids.length),
         behavior: "instant",
       });
     }
+  }
+  stickyTop() {
+    return (
+      parseFloat(
+        getComputedStyle(this.stage().nativeElement.firstElementChild!).top,
+      ) || 0
+    );
   }
   distance() {
     const el = this.stage().nativeElement;
@@ -86,7 +112,10 @@ export class Home {
   }
   startTour() {
     window.scrollTo({
-      top: this.stage().nativeElement.offsetTop + this.distance() * 0.205,
+      top:
+        this.stage().nativeElement.offsetTop -
+        this.stickyTop() +
+        this.distance() * (this.video() ? 0.065 : 0.028),
       behavior: "smooth",
     });
   }
@@ -95,8 +124,9 @@ export class Home {
       top:
         this.stage().nativeElement.offsetTop +
         this.distance() +
-        this.stage().nativeElement.clientWidth * 0.1,
-      behavior: this.reduced.matches ? "instant" : "smooth",
+        (this.stage().nativeElement.querySelector(".hero")?.clientHeight ?? 0) -
+        this.stickyTop(),
+      behavior: "instant",
     });
   }
   @HostListener("window:scroll")
@@ -109,16 +139,19 @@ export class Home {
         0,
         Math.min(
           1,
-          (window.scrollY - el.offsetTop + 12) / Math.max(1, this.distance()),
+          (window.scrollY - el.offsetTop + this.stickyTop()) /
+            Math.max(1, this.distance()),
         ),
       );
       this.progress.set(p);
       if (p > 0 || this.last > 0)
         this.current.set(
-          Math.min(this.rooms.length - 1, Math.floor(p * this.rooms.length)),
+          this.video()
+            ? Math.min(this.rooms.length - 1, Math.floor(p * this.rooms.length))
+            : this.walk[this.frameIndex()],
         );
       this.last = p;
-      this.inTour.set(p > 0.015);
+      this.inTour.set(p > 0.004);
       this.seek();
     });
   }
@@ -134,91 +167,5 @@ export class Home {
       Math.abs(v.currentTime - v.duration * this.progress()) > 0.025
     )
       v.currentTime = Math.min(v.duration - 0.01, v.duration * this.progress());
-  }
-}
-export const facilities: { icon: IconName; ro: string; en: string }[] = [
-  {
-    icon: "parking",
-    ro: "Parcare privată gratuită",
-    en: "Free private parking",
-  },
-  { icon: "wifi", ro: "Wi-Fi gratuit", en: "Free Wi-Fi" },
-  { icon: "food", ro: "Bucătărie privată", en: "Private kitchen" },
-  { icon: "bed", ro: "1 dormitor · 2 paturi", en: "1 bedroom · 2 beds" },
-  { icon: "bath", ro: "Baie cu duș", en: "Bathroom with shower" },
-  { icon: "sofa", ro: "Canapea de colț", en: "Corner sofa" },
-  { icon: "door", ro: "Balcon închis", en: "Enclosed balcony" },
-  {
-    icon: "check",
-    ro: "Prosoape și uscător de păr",
-    en: "Towels and hairdryer",
-  },
-];
-
-@Component({
-  selector: "ca-apartment",
-  imports: [Icon, RouterLink],
-  templateUrl: "./apartment.html",
-})
-export class Apartment {
-  t = inject(Ui).t;
-  gallery = inject(Gallery);
-  rooms = rooms;
-  booking = booking;
-  facilities = facilities;
-  viewer = viewChild.required<ElementRef<HTMLDialogElement>>("viewer");
-  photos = photos;
-  filter = signal<string>(
-    inject(ActivatedRoute).snapshot.queryParamMap.get("camera") || "",
-  );
-  visible = computed(() =>
-    this.filter() === "saved"
-      ? this.photos.filter((p) => this.gallery.saved().includes(p.id))
-      : this.photos.filter((p) => !this.filter() || p.room === this.filter()),
-  );
-  current = signal(this.visible()[0] || this.photos[0]);
-  panel = signal(0);
-  zoom = signal(false);
-  touch = 0;
-  touchY = 0;
-  position = computed(() => this.visible().indexOf(this.current()) + 1);
-  change(value: string) {
-    this.filter.set(value);
-    this.current.set(this.visible()[0] || this.photos[0]);
-  }
-  constructor() {
-    if (!this.visible().length) this.change("");
-  }
-  open(photo: (typeof photos)[number]) {
-    this.current.set(photo);
-    this.zoom.set(false);
-    this.viewer().nativeElement.showModal();
-  }
-  toggle() {
-    const index = this.position() - 1;
-    this.gallery.toggle(this.current().id);
-    if (this.filter() === "saved") {
-      const list = this.visible();
-      if (!list.length) {
-        this.viewer().nativeElement.close();
-        this.change("");
-      } else this.current.set(list[Math.min(index, list.length - 1)]);
-    }
-  }
-  step(delta: number) {
-    const list = this.visible();
-    if (!list.length) return;
-    this.zoom.set(false);
-    this.current.set(
-      list[(this.position() - 1 + delta + list.length) % list.length],
-    );
-  }
-  swipe(end: Touch) {
-    const dx = end.clientX - this.touch;
-    if (
-      !this.zoom() &&
-      Math.abs(dx) > Math.max(50, Math.abs(end.clientY - this.touchY))
-    )
-      this.step(dx > 0 ? -1 : 1);
   }
 }

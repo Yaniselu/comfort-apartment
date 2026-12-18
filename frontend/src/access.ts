@@ -1,3 +1,4 @@
+import { Rules } from "./rules";
 import {
   Component,
   inject,
@@ -33,12 +34,15 @@ type Guest = { guide: Guide; expires: string; remainingSeconds: number };
 type Dashboard = { guide: Guide | null; stays: Stay[] };
 type Issued = { stay: Stay; code: string };
 
-function fmt(time: string, en = false) {
-  return new Date(time).toLocaleString(en ? "en-GB" : "ro-RO", {
-    timeZone: "Europe/Bucharest",
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+function fmt(time: string, lang = "ro") {
+  return new Date(time).toLocaleString(
+    lang === "en" ? "en-GB" : lang === "sr" ? "sr-Latn" : lang,
+    {
+      timeZone: "Europe/Bucharest",
+      dateStyle: "medium",
+      timeStyle: "short",
+    },
+  );
 }
 async function post<T>(
   path: string,
@@ -63,7 +67,7 @@ async function post<T>(
 }
 
 @Component({
-  imports: [Icon, FormsModule, MapLinks],
+  imports: [Icon, FormsModule, MapLinks, Rules],
   templateUrl: "./check-in.html",
 })
 export class CheckIn implements OnDestroy {
@@ -155,6 +159,7 @@ export class CheckIn implements OnDestroy {
 @Component({ imports: [Icon, FormsModule], templateUrl: "./admin.html" })
 export class Admin implements OnDestroy {
   ui = inject(Ui);
+  t = this.ui.t;
   fmt = fmt;
   fields = fields;
   user = "admin";
@@ -181,14 +186,29 @@ export class Admin implements OnDestroy {
       if (e === 401) this.clear();
       this.message.set(
         e === 429
-          ? "Prea multe încercări. Așteaptă un minut."
+          ? this.t(
+              "Prea multe încercări. Așteaptă un minut.",
+              "Too many attempts. Try again in a minute.",
+            )
           : e === 401
-            ? "Autentificare invalidă sau sesiune expirată."
+            ? this.t(
+                "Autentificare invalidă sau sesiune expirată.",
+                "Invalid login or expired session.",
+              )
             : e === 400
-              ? "Verifică datele și intervalul ales. Ora de final trebuie să fie în viitor."
+              ? this.t(
+                  "Verifică datele și intervalul ales. Ora de final trebuie să fie în viitor.",
+                  "Check your dates. The end time must be in the future.",
+                )
               : e === 409
-                ? "Completează ghidul și verifică numărul de coduri active."
-                : "Nu am putut finaliza operațiunea. Verifică serverul și încearcă din nou.",
+                ? this.t(
+                    "Completează ghidul și verifică numărul de coduri active.",
+                    "Complete the guide and check the number of active codes.",
+                  )
+                : this.t(
+                    "Nu am putut finaliza operațiunea. Verifică serverul și încearcă din nou.",
+                    "Operation failed. Check the server and try again.",
+                  ),
       );
     } finally {
       this.busy.set(false);
@@ -229,7 +249,7 @@ export class Admin implements OnDestroy {
       if (id !== this.generation) return;
       this.state.set(dashboard);
       this.edit.set(false);
-      this.ui.notify("Ghid salvat");
+      this.ui.notify(this.t("Ghid salvat", "Guide saved"));
     });
   }
   issue() {
@@ -252,7 +272,7 @@ export class Admin implements OnDestroy {
       this.state.set(dashboard);
       if (this.issued()?.stay.id === stay.id) this.issued.set(null);
       this.confirm.set("");
-      this.ui.notify("Cod revocat");
+      this.ui.notify(this.t("Cod revocat", "Code revoked"));
     });
   }
   clear() {

@@ -9,10 +9,10 @@ import {
 } from "@angular/core";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { Ui, Icon } from "./shared";
-import { rooms, photos } from "./photos";
+import { rooms, photos, route as sequence } from "./photos";
 
 // Image numbers refer to the unmodified files supplied by the host.
-const sequence = [1, 2, 5, 4, 3, 6, 12, 8, 7, 9, 13, 15, 16, 14];
+import { DepthStage } from "./depth";
 const frames = sequence.map((id) => {
   const shot = photos.find((p) => p.id === id)!;
   const room = rooms.find((r) => r.file === shot.room)!;
@@ -23,7 +23,10 @@ const frames = sequence.map((id) => {
   };
 });
 const clamp = (x: number) => Math.max(0, Math.min(x, 1));
-@Component({ imports: [RouterLink, Icon], templateUrl: "./tour.html" })
+@Component({
+  imports: [RouterLink, Icon, DepthStage],
+  templateUrl: "./tour.html",
+})
 export class Tour {
   t = inject(Ui).t;
   private start =
@@ -33,6 +36,7 @@ export class Tour {
     frames.findIndex((f) => f.room === this.start),
   );
   shots = frames.slice(this.first).concat(frames.slice(0, this.first));
+  ids = this.shots.map((s) => s.id);
   rooms = [...new Set(this.shots.map((s) => s.area))];
   position = signal(0);
   playing = signal(false);
@@ -59,11 +63,12 @@ export class Tour {
     const mix = clamp((this.fraction(current) - 0.77) / 0.23);
     return mix * mix * (3 - 2 * mix);
   }
-  camera(i: number) {
-    if (this.motion.matches) return "none";
-    const amount = 0.5 - 0.5 * Math.cos(this.fraction(i) * Math.PI);
-    const scale = i % 2 === 0 ? 1 + 0.075 * amount : 1.075 - 0.075 * amount;
-    return "scale(" + scale + ")";
+  private stickyTop() {
+    return (
+      parseFloat(
+        getComputedStyle(this.stage().nativeElement.firstElementChild!).top,
+      ) || 0
+    );
   }
   private scrollRange() {
     const section = this.stage().nativeElement;
@@ -77,7 +82,9 @@ export class Tour {
   sync() {
     if (!this.stage() || this.immersive() || this.playing()) return;
     const frac = clamp(
-      (window.scrollY - this.stage().nativeElement.offsetTop + 12) /
+      (window.scrollY -
+        this.stage().nativeElement.offsetTop +
+        this.stickyTop()) /
         Math.max(1, this.scrollRange()),
     );
     this.position.set(frac);
@@ -88,7 +95,7 @@ export class Tour {
       window.scrollTo({
         top:
           this.stage().nativeElement.offsetTop -
-          12 +
+          this.stickyTop() +
           this.scrollRange() * this.position(),
         behavior: "instant",
       });
@@ -107,8 +114,28 @@ export class Tour {
         this.shots.length,
     );
   }
-  @HostListener("window:wheel")
-  @HostListener("window:touchmove")
+  @HostListener("window:wheel", ["$event"])
+  wheel(e: WheelEvent) {
+    this.pause();
+    if (this.immersive())
+      this.seek(this.position() + e.deltaY / this.scrollRange());
+  }
+  @HostListener("window:touchmove", ["$event"])
+  move(e: TouchEvent) {
+    this.pause();
+    if (!this.immersive() || !this.touch || e.touches.length !== 1) return;
+    const point = e.touches[0];
+    if (
+      Math.abs(this.touch.clientY - point.clientY) >
+      Math.abs(this.touch.clientX - point.clientX)
+    ) {
+      this.seek(
+        this.position() +
+          ((this.touch.clientY - point.clientY) * 1.8) / this.scrollRange(),
+      );
+      this.touch = point;
+    }
+  }
   pause() {
     cancelAnimationFrame(this.timer);
     this.playing.set(false);
@@ -146,6 +173,7 @@ export class Tour {
   }
   @HostListener("window:keydown", ["$event"])
   keys(e: KeyboardEvent) {
+    if (document.querySelector("dialog[open]")) return;
     if (e.key === "Escape" && this.immersive()) this.toggle();
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
       e.preventDefault();

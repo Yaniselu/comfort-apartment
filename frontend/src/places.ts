@@ -225,7 +225,7 @@ const fold = (s: string) =>
       <div class="discover">
         @for (p of items.slice(0, 4); track p.ro) {
           <button class="city-card" (click)="select(p)">
-            <img [src]="'/images/' + p.photo + '.webp'" [alt]="p.ro" />
+            <img [src]="'/images/' + p.photo + '.webp'" [alt]="t(p.ro, p.en)" />
             <i-co name="up" class="round glass" [s]="19" />
             <strong>{{ t(p.ro, p.en) }}</strong>
           </button>
@@ -295,7 +295,7 @@ const fold = (s: string) =>
           <img
             class="cover"
             [src]="'/images/' + p.photo + '.webp'"
-            [alt]="p.ro"
+            [alt]="t(p.ro, p.en)"
           />
         }
         <h2 id="dest-title">{{ t(p.ro, p.en) }}</h2>
@@ -408,7 +408,19 @@ export class Places {
       (p) =>
         (!this.category() || p.cat === this.category()) &&
         fold(
-          p.ro + " " + p.en + " " + p.query + " " + p.note + " " + p.english,
+          this.t(p.ro, p.en) +
+            " " +
+            this.t(p.note, p.english) +
+            " " +
+            p.ro +
+            " " +
+            p.en +
+            " " +
+            p.query +
+            " " +
+            p.note +
+            " " +
+            p.english,
         ).includes(fold(this.search().trim())),
     ),
   );

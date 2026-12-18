@@ -6,7 +6,7 @@
   </button>
 </section>
 <p>
-  {{t('Acces până la','Access until')}} {{fmt(g.expires,ui.en())}} · {{t('ora
+  {{t('Acces până la','Access until')}} {{fmt(g.expires,ui.lang())}} · {{t('ora
   României','Romanian time')}}
 </p>
 <div class="info-grid">
@@ -31,7 +31,7 @@
   </div>
   <form class="pad" (ngSubmit)="unlock()" autocomplete="off">
     <i-co name="key" class="key-icon" [s]="31" />
-    <h1>Check-in</h1>
+    <h1>{{t('Check-in','Check-in')}}</h1>
     <p>
       {{t('Introdu codul primit de la gazdă pentru a vedea adresa,
       instrucțiunile de acces și datele Wi-Fi.','Enter the code from your host
@@ -86,3 +86,5 @@
   </form>
 </section>
 }
+
+<ca-rules/>

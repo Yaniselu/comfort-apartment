@@ -10,7 +10,7 @@ Din rădăcina proiectului, pe Windows rulează în PowerShell `./scripts/start.
 
 - Deschide [pagina principală](http://127.0.0.1:3000/) sau [administrarea](http://127.0.0.1:3000/#/admin).
 - Contul unic este `admin`. La prima pornire scriptul creează o parolă aleatorie la `ADMIN_PASSWORD` în `data/secrets.properties`. Accesul la acest fișier trebuie restricționat la utilizatorul local. Nu-l trimite și nu-l salva în Git.
-- Completează formularul privat. La adresă scrie numai strada și numărul. Aplicația adaugă Craiova și România la navigare. Blocul, apartamentul și codurile au câmpuri separate. Scrie instrucțiunile în română și engleză dacă ai oaspeți străini.
+- Completează formularul privat. La adresă scrie numai strada și numărul. Aplicația adaugă Craiova și România la navigare. Blocul, apartamentul și codurile au câmpuri separate. Scrie instrucțiunile în limbile oaspeților. Conținutul privat rămâne în forma introdusă de gazdă.
 - Alege începutul și sfârșitul perioadei în ora României. Salvează codul afișat o singură dată. Trimite-l doar oaspetelui potrivit pe canalul de rezervare. Îl poți revoca folosind perioada și referința. Pentru identificare, păstrează referința în rezervarea potrivită.
 - Verifică dintr-o fereastră separată [pagina de check-in](http://127.0.0.1:3000/#/check-in). După plecare schimbă și codurile fizice care trebuie rotite. Revocarea afectează ghidul web. Nu poate șterge capturi sau schimba yale.
 
@@ -33,9 +33,17 @@ JAR-ul include fișierele din `frontend/dist/browser`. În dezvoltare poți rula
 
 Galeria folosește toate cele 20 de fotografii originale de 1600 × 1200 px, păstrate în `frontend/public/photos`. Miniaturile WebP separate se încarcă la cerere. Verifică întotdeauna metadatele și reflexiile înainte de a adăuga fotografii. Fișierele din `public` și din depozitul Git sunt accesibile altor persoane.
 
-La `/#/tur` sunt 14 cadre fotografice grupate pe șase zone, cu tranziții, redare automată, ecran complet, navigare prin derulare, taste sau gesturi. La preferința de mișcare redusă sunt dezactivate zoomul și estomparea. Ordinea cadrelor se află în `frontend/src/tour.ts`. Galeria și punctele de încadrare se configurează în `frontend/src/photos.ts`. Celelalte șase cadre se găsesc în galerie. Nu sunt incluse randări sau filmări sintetice.
+Turul de pe pagina principală și cel de la `/#/tur` parcurg 16 cadre din șase zone. Poți derula în ambele sensuri. Pagina dedicată include și redare, pauză, ecran complet, selecția camerei, săgeți și gesturi.
+
+În `frontend/src/depth.ts`, WebGL 2 proiectează fiecare fotografie pe o suprafață 3D separată. Grilele de adâncime relativă din `frontend/public/depth` au 240 × 180 de eșantioane de câte un octet și au fost estimate local cu [Depth Anything V2 Small](https://huggingface.co/onnx-community/depth-anything-v2-small). Geometria nu are scară metrică. Tranzițiile între perspective acoperă zonele fără fotografii suprapuse. Pentru a înlocui o fotografie din tur trebuie refăcută și grila asociată. Ordinea cadrelor se află în `frontend/src/photos.ts`. Fără WebGL sau dacă utilizatorul preferă mișcare redusă sunt afișate fotografiile.
 
 Opțional, pentru un viitor clip real pe serverul Spring, folosește `bash scripts/tour.sh /cale/absoluta/film-montat.mp4` și recompilează. Pe pagina principală respectă ordinea din `rooms` la montaj. Turul fotografic separat rămâne disponibil.
+
+## Limbi, reguli și confidențialitate
+
+Interfața oferă română, bulgară, spaniolă, portugheză europeană, sârbă cu alfabet latin, greacă și engleză. Dicționarul din `frontend/src/translations.ts` este încărcat la nevoie. Steagurile, fonturile și pictogramele sunt locale. Opțiunea de stocare se păstrează în localStorage timp de 180 de zile, iar limba numai cu acordul vizitatorului. Revocarea din footer șterge preferința de limbă. Nu se folosesc instrumente de analiză sau publicitate.
+
+Regulile afișate la apartament, check-in și `/#/termeni` sunt în `frontend/src/rules.ts`. Intervalul codurilor de acces se stabilește separat pentru fiecare rezervare. Politica de confidențialitate este la `/#/confidentialitate`, cu redirecționare de la `/#/legal`. Scriptul `frontend/make-errors.mjs` generează pagina 404 pentru Vercel și pentru Spring la compilare.
 
 ## Vercel
 

@@ -15,14 +15,14 @@
         [attr.aria-hidden]="i!==index()"
         [style.opacity]="opacity(i)"
         [style.object-position]="f.focus"
-        [style.transform-origin]="f.focus"
-        [style.transform]="camera(i)"
+
       />
       } }
+      <ca-depth [ids]="ids" [progress]="position()" />
       <div class="veil"></div>
       <div class="hero-top">
         <span class="badge glass"
-          ><i-co name="images" [s]="17" />{{t("Tur foto","Photo tour")}}</span
+          ><i-co name="route" [s]="17" />{{t("Tur 3D","3D tour")}}</span
         >
         @if(immersive()){<button
           class="round glass"

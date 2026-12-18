@@ -1,25 +1,23 @@
-<div class="admin" lang="ro">
+<div class="admin">
   @if(state();as data){
   <div class="section-title">
-    <h1>Administrare</h1>
+    <h1>{{t('Administrare','Admin')}}</h1>
     <button class="btn white" (click)="logout()">
-      <i-co name="logout" [s]="17" />Ieșire
+      <i-co name="logout" [s]="17" />{{t('Ieșire','Log out')}}
     </button>
   </div>
   @if(message()){
   <p role="alert">{{message()}}</p>
   } @if(edit()){
   <form (ngSubmit)="save()" class="panel pad" autocomplete="off">
-    <h2>Ghidul privat al apartamentului</h2>
+    <h2>{{t('Ghidul privat al apartamentului','Private apartment guide')}}</h2>
     <p>
-      Aceste detalii vor fi accesibile tuturor oaspeților cu un cod valabil. În
-      primul câmp scrie doar strada, numărul și orașul pentru navigație. Nu
-      include coduri sau numărul apartamentului în adresă.
+      {{t('Aceste detalii vor fi accesibile tuturor oaspeților cu un cod valabil. În primul câmp scrie doar strada, numărul și orașul pentru navigație. Nu include coduri sau numărul apartamentului în adresă.','Anyone with a valid code can read this guide. Enter only street, number and city for navigation. Keep codes and the flat number out of the address.')}}
     </p>
     <div class="info-grid">
       @for(f of fields;track f[0]){
       <label
-        >{{f[1]}}{{f[0]==='notes'?' (opțional)':''}}
+        >{{t(f[1],f[2])}}{{f[0]==='notes'?t(' (opțional)',' (optional)'):''}}
         <textarea
           [attr.name]="f[0]"
           [name]="f[0]"
@@ -32,32 +30,32 @@
       }
     </div>
     <div class="pair">
-      <button class="btn dark" [disabled]="busy()">Salvează ghidul</button>
+      <button class="btn dark" [disabled]="busy()">{{t('Salvează ghidul','Save guide')}}</button>
       @if(data.guide){<button
         class="btn white"
         type="button"
         (click)="edit.set(false)"
       >
-        Renunță</button
+        {{t('Renunță','Cancel')}}</button
       >}
     </div>
   </form>
   }@else{
   <div class="info-grid">
     <form (ngSubmit)="issue()" class="panel pad">
-      <h2>Cod nou</h2>
+      <h2>{{t('Cod nou','New code')}}</h2>
       <p>
-        Alege perioada de acces în ora României. Codul expiră la ora de plecare.
+        {{t('Alege perioada de acces în ora României. Codul expiră la ora de plecare.','Use Romanian time. The code expires at check-out.')}}
       </p>
       <label
-        >Început<input
+        >{{t('Început','Start')}}<input
           type="datetime-local"
           [(ngModel)]="start"
           required
           name="start"
       /></label>
       <label
-        >Sfârșit<input
+        >{{t('Sfârșit','End')}}<input
           type="datetime-local"
           [(ngModel)]="end"
           required
@@ -68,14 +66,13 @@
         class="btn dark wide"
         [disabled]="busy()||!start||!end||start>=end"
       >
-        <i-co name="key" />Generează cod
+        <i-co name="key" />{{t('Generează cod','Create code')}}
       </button>
       @if(issued();as result){
       <section class="quote" aria-live="polite">
         <strong class="new-code">{{result.code}}</strong>
         <small
-          >Copiază codul acum. Este afișat o singură dată. Trimite-l doar
-          oaspetelui prin canalul de rezervare.</small
+          >{{t('Copiază codul acum. Este afișat o singură dată. Trimite-l doar oaspetelui prin canalul de rezervare.','Copy the code now. It appears only once. Send it only to the guest via the booking channel.')}}</small
         >
         <div class="pair">
           <button
@@ -83,55 +80,55 @@
             class="btn white"
             (click)="ui.copy(result.code)"
           >
-            Copiază</button
+            {{t('Copiază','Copy')}}</button
           ><button type="button" class="btn white" (click)="issued.set(null)">
-            Ascunde
+            {{t('Ascunde','Hide')}}
           </button>
         </div>
       </section>
       }
     </form>
     <section class="panel pad">
-      <h2>Perioade de acces</h2>
+      <h2>{{t('Perioade de acces','Access periods')}}</h2>
       @for(s of data.stays;track s.id){
       <article class="stay">
-        <strong>{{fmt(s.start)}} → {{fmt(s.end)}}</strong>
+        <strong>{{fmt(s.start,ui.lang())}} → {{fmt(s.end,ui.lang())}}</strong>
         <small>Ref. {{s.id.slice(0,8)}}</small>
         @if(confirm()!==s.id){<button
           class="link red"
           (click)="confirm.set(s.id)"
         >
-          <i-co name="trash" [s]="16" /> Revocă</button
+          <i-co name="trash" [s]="16" /> {{t('Revocă','Revoke')}}</button
         >} @else{
         <div class="pair">
           <button class="btn danger" (click)="revoke(s)" [disabled]="busy()">
-            Confirm revocarea</button
-          ><button class="btn white" (click)="confirm.set('')">Renunță</button>
+            {{t('Confirm revocarea','Confirm revocation')}}</button
+          ><button class="btn white" (click)="confirm.set('')">{{t('Renunță','Cancel')}}</button>
         </div>
         }
       </article>
       }@empty{
-      <p>Nu ai coduri active sau programate.</p>
+      <p>{{t('Nu ai coduri active sau programate.','No active or scheduled codes.')}}</p>
       }
       <hr />
       <button class="btn white" (click)="beginEdit()">
-        Editează ghidul privat
+        {{t('Editează ghidul privat','Edit private guide')}}
       </button>
     </section>
   </div>
   } }@else{
   <form class="panel pad login" (ngSubmit)="login()">
     <i-co name="shield" class="tile" [s]="26" />
-    <h1>Administrare</h1>
+    <h1>{{t('Administrare','Admin')}}</h1>
     <label
-      >Utilizator<input
+      >{{t('Utilizator','Username')}}<input
         name="username"
         [(ngModel)]="user"
         autocomplete="username"
         required
     /></label>
     <label
-      >Parolă<input
+      >{{t('Parolă','Password')}}<input
         name="password"
         [(ngModel)]="password"
         type="password"
@@ -142,7 +139,7 @@
     @if(message()){
     <p role="alert">{{message()}}</p>
     }
-    <button class="btn dark wide" [disabled]="busy()">Autentificare</button>
+    <button class="btn dark wide" [disabled]="busy()">{{t('Autentificare','Sign in')}}</button>
   </form>
   }
 </div>

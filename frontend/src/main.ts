@@ -1,50 +1,58 @@
-import { Component, inject, signal } from "@angular/core";
+import { Component, inject, signal, effect, computed } from "@angular/core";
 import { bootstrapApplication } from "@angular/platform-browser";
 import {
   provideRouter,
   RouterLink,
-  RouterLinkActive,
   RouterOutlet,
   withHashLocation,
   withInMemoryScrolling,
   NavigationEnd,
   Router,
 } from "@angular/router";
-import { Home, Apartment } from "./home";
+import { Home } from "./home";
 import { Places } from "./places";
-import { Ui, Icon, tabs, booking } from "./shared";
+import { Ui, Icon, tabs, languages } from "./shared";
 
 @Component({
   selector: "ca-root",
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon],
+  imports: [RouterOutlet, RouterLink, Icon],
   template: `
     <div class="wrap">
       <header>
-        @if (page() === "/") {
-          <div class="greeting">
-            {{ t("Bine ai venit!", "Welcome!")
-            }}<span class="location"
-              ><i-co name="pin" [s]="16" />Craiova,
-              {{ t("România", "Romania") }}</span
-            >
-          </div>
-        } @else {
-          <a class="brand" routerLink="/"
-            ><i-co class="round white" name="back" /><span
-              >Comfort Apartment<small
-                >Craiova, {{ t("România", "Romania") }}</small
-              ></span
-            ></a
+        <a class="wordmark" routerLink="/" (click)="top('/')">
+          <img src="/mark.svg" width="44" height="44" alt="" />
+          <span
+            >Comfort Apartment<small
+              >Craiova, {{ t("România", "Romania") }}</small
+            ></span
           >
-        }
+        </a>
+        <nav
+          class="desktop-nav"
+          [attr.aria-label]="t('Navigare principală', 'Main navigation')"
+        >
+          @for (link of desktop; track link.path) {
+            <a
+              [routerLink]="link.path"
+              (click)="top(link.path)"
+              [class.active]="page() === link.path"
+              [attr.aria-current]="page() === link.path ? 'page' : null"
+              >{{ t(link.ro, link.en) }}</a
+            >
+          }
+        </nav>
         <div class="tools">
           <button
             class="btn white language"
             (click)="locale.showModal()"
             [attr.aria-label]="t('Limbă', 'Language')"
           >
-            <i-co name="globe" [s]="19" />{{ t("RO", "EN")
-            }}<i-co name="down" [s]="15" />
+            <img
+              class="flag"
+              [src]="'/flags/' + ui.current().flag + '.svg'"
+              alt=""
+            />
+            {{ ui.lang().toUpperCase() }}<i-co name="down" [s]="15" />
           </button>
           <button
             class="round white"
@@ -56,22 +64,69 @@ import { Ui, Icon, tabs, booking } from "./shared";
           </button>
         </div>
       </header>
+      @if (ui.notice()) {
+        <aside
+          class="consent"
+          [class.embedded]="page() !== '/' && !ui.requested()"
+          [class.automatic]="!ui.requested()"
+          [attr.aria-label]="t('Setări cookie-uri', 'Cookie settings')"
+        >
+          <i-co name="shield" [s]="25" />
+          <div>
+            <strong>{{
+              t("Cookie-uri și preferințe", "Cookies & preferences")
+            }}</strong>
+            <p>
+              {{
+                t(
+                  "Fără reclame sau analiză de trafic. Cu acordul tău, memorăm limba pe acest dispozitiv timp de 180 de zile.",
+                  "No ads or analytics. With your permission, we remember your language on this device for 180 days."
+                )
+              }}
+              <a
+                routerLink="/confidentialitate"
+                (click)="ui.notice.set(false)"
+                >{{ t("Detalii", "Details") }}</a
+              >
+            </p>
+          </div>
+          <div class="choices">
+            <button class="btn" (click)="ui.choose(false)">
+              {{ t("Doar necesare", "Essential only") }}
+            </button>
+            <button class="btn" (click)="ui.choose(true)">
+              {{ t("Memorează limba", "Remember language") }}
+            </button>
+          </div>
+        </aside>
+      }
       <main><router-outlet /></main>
       <footer>
-        <span>© Comfort Apartment</span>
-        <a routerLink="/legal">{{
-          t("Confidențialitate și termeni", "Privacy & terms")
-        }}</a>
-        <a routerLink="/admin">{{ t("Administrare", "Admin") }}</a>
+        <div class="foot-top">
+          <small>© {{ year }} Comfort Apartment · Craiova</small>
+          <div class="foot-links">
+            <a routerLink="/termeni">{{
+              t("Termeni și condiții", "Terms and conditions")
+            }}</a>
+            <a routerLink="/confidentialitate">{{
+              t("Politica de confidențialitate", "Privacy policy")
+            }}</a>
+            <button type="button" (click)="ui.preferences()">
+              {{ t("Setări cookie-uri", "Cookie settings") }}
+            </button>
+          </div>
+        </div>
       </footer>
     </div>
-    <nav [attr.aria-label]="t('Navigare principală', 'Main navigation')">
+    <nav
+      class="phone-nav"
+      [attr.aria-label]="t('Navigare principală', 'Main navigation')"
+    >
       @for (tab of tabs; track tab.path) {
         <a
           [routerLink]="tab.path"
-          routerLinkActive="active"
-          ariaCurrentWhenActive="page"
-          [routerLinkActiveOptions]="{ exact: true }"
+          [class.active]="page() === tab.path"
+          [attr.aria-current]="page() === tab.path ? 'page' : null"
           [class.key]="tab.icon === 'key'"
           [attr.aria-label]="t(tab.ro, tab.en)"
           (click)="top(tab.path)"
@@ -90,10 +145,17 @@ import { Ui, Icon, tabs, booking } from "./shared";
         <i-co name="x" />
       </button>
       <h2>{{ t("Limbă", "Language") }}</h2>
-      @for (en of [false, true]; track en) {
-        <button class="line" (click)="changeLanguage(en); locale.close()">
-          {{ en ? "English" : "Română" }}
-          @if (ui.en() === en) {
+      @for (l of languages; track l.code) {
+        <button
+          class="line lang-option"
+          (click)="ui.switchLocale(l.code); locale.close()"
+          [attr.aria-pressed]="l.code === ui.lang()"
+        >
+          <img class="flag" [src]="'/flags/' + l.flag + '.svg'" alt="" />
+          <span [attr.lang]="l.code === 'sr' ? 'sr-Latn' : l.code">{{
+            l.name
+          }}</span>
+          @if (ui.lang() === l.code) {
             <i-co name="check" />
           }
         </button>
@@ -142,28 +204,76 @@ class Root {
   ui = inject(Ui);
   t = this.ui.t;
   tabs = tabs;
-  booking = booking;
   page = signal("/");
   unread = signal(true);
+  desktop = [
+    tabs[0],
+    tabs[1],
+    { path: "/tur", ro: "Tur 3D", en: "3D tour" },
+    ...tabs.slice(2),
+  ];
+  languages = languages;
+  year = new Date().getFullYear();
+  title = computed(() => {
+    const item = this.desktop.find((l) => l.path === this.page());
+    if (item) return this.t(item.ro, item.en);
+    if (this.page() === "/admin") return this.t("Administrare", "Admin");
+    if (this.page() === "/termeni")
+      return this.t("Termeni și condiții", "Terms and conditions");
+    if (this.page() === "/confidentialitate")
+      return this.t("Politica de confidențialitate", "Privacy policy");
+    return "404";
+  });
   constructor() {
+    effect(() => {
+      document.title = this.title() + " · Comfort Apartment";
+    });
     inject(Router).events.subscribe((e) => {
-      if (e instanceof NavigationEnd) {
+      if (e instanceof NavigationEnd)
         this.page.set(e.urlAfterRedirects.split("?")[0]);
-        document.title =
-          (tabs.find((x) => x.path === this.page())?.ro ??
-            (this.page() === "/tur" ? "Tur foto" : "Craiova")) +
-          " · Comfort Apartment";
-      }
     });
   }
   top(path: string) {
     if (path === this.page()) window.scrollTo({ top: 0, behavior: "instant" });
   }
-  changeLanguage(en: boolean) {
-    this.ui.en.set(en);
-    document.documentElement.lang = en ? "en" : "ro";
-  }
 }
+@Component({
+  imports: [RouterLink, Icon],
+  template: `<section class="missing">
+    <div>
+      <strong>404</strong>
+      <h1>{{ t("Pagina nu a fost găsită", "Page not found") }}</h1>
+      <p>
+        {{
+          t(
+            "Verifică adresa sau începe turul apartamentului.",
+            "Check the address or start the apartment tour."
+          )
+        }}
+      </p>
+      <div class="pair">
+        <a class="btn dark" routerLink="/"
+          ><i-co name="house" [s]="18" />{{ t("Acasă", "Home") }}</a
+        >
+        <a class="btn white" routerLink="/tur"
+          ><i-co name="play" [s]="18" />{{ t("Tur 3D", "3D tour") }}</a
+        >
+      </div>
+    </div>
+    <img src="/photos/8.jpg" alt="" />
+  </section>`,
+})
+class NotFound {
+  t = inject(Ui).t;
+}
+
+// Direct bad URLs receive our branded HTTP 404 document. Start its hash
+// router at the error view so that all onward navigation works normally.
+if (
+  document.querySelector('meta[name="comfort-error"]') ||
+  !["/", "/index.html"].includes(location.pathname)
+)
+  history.replaceState(null, "", "/#/404");
 bootstrapApplication(Root, {
   providers: [
     provideRouter(
@@ -173,7 +283,10 @@ bootstrapApplication(Root, {
           path: "tur",
           loadComponent: () => import("./tour").then((m) => m.Tour),
         },
-        { path: "apartament", component: Apartment },
+        {
+          path: "apartament",
+          loadComponent: () => import("./apartment").then((m) => m.Apartment),
+        },
         { path: "locatii", component: Places },
         {
           path: "check-in",
@@ -187,11 +300,16 @@ bootstrapApplication(Root, {
           path: "info",
           loadComponent: () => import("./info").then((m) => m.Info),
         },
+        { path: "legal", redirectTo: "confidentialitate", pathMatch: "full" },
         {
-          path: "legal",
+          path: "termeni",
+          loadComponent: () => import("./info").then((m) => m.Terms),
+        },
+        {
+          path: "confidentialitate",
           loadComponent: () => import("./info").then((m) => m.Legal),
         },
-        { path: "**", redirectTo: "" },
+        { path: "**", component: NotFound },
       ],
       withHashLocation(),
       withInMemoryScrolling({ scrollPositionRestoration: "top" }),
