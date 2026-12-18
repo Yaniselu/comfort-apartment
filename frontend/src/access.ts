@@ -47,7 +47,7 @@ async function post<T>(
 ): Promise<T> {
   const res = await fetch("/api/" + path, {
     method: "POST",
-    credentials: "omit",
+    credentials: "same-origin",
     cache: "no-store",
     redirect: "error",
     headers: {

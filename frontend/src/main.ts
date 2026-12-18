@@ -148,9 +148,10 @@ class Root {
   constructor() {
     inject(Router).events.subscribe((e) => {
       if (e instanceof NavigationEnd) {
-        this.page.set(e.urlAfterRedirects);
+        this.page.set(e.urlAfterRedirects.split("?")[0]);
         document.title =
-          (tabs.find((x) => x.path === this.page())?.ro ?? "Craiova") +
+          (tabs.find((x) => x.path === this.page())?.ro ??
+            (this.page() === "/tur" ? "Tur foto" : "Craiova")) +
           " · Comfort Apartment";
       }
     });
@@ -168,6 +169,10 @@ bootstrapApplication(Root, {
     provideRouter(
       [
         { path: "", component: Home },
+        {
+          path: "tur",
+          loadComponent: () => import("./tour").then((m) => m.Tour),
+        },
         { path: "apartament", component: Apartment },
         { path: "locatii", component: Places },
         {

@@ -15,3 +15,5 @@ application-local.properties
 backend/application.properties
 /application.properties
 tour-original.*
+
+.vercel

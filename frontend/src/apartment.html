@@ -6,32 +6,50 @@
       (click)="open(current())"
     >
       <img
-        [src]="'/images/'+rooms[current()].file+'.webp'"
-        [alt]="t(rooms[current()].ro,rooms[current()].en)"
+        [src]="'/photos/'+current().id+'.jpg'"
+        [alt]="t(current().ro,current().en)"
       />
-      <span class="badge glass">{{t('Randare AI','AI rendering')}}</span
-      ><i-co name="expand" class="round glass" />
+      <span class="badge glass"
+        ><i-co name="images" [s]="16" />{{photos.length}}
+        {{t("fotografii","photos")}}</span
+      >
+      <i-co name="expand" class="round glass" />
     </button>
     <div class="section-title">
       <h2>{{t('Galerie','Gallery')}}</h2>
       <button
         class="link"
-        [class.liked]="onlySaved()"
-        (click)="onlySaved.set(!onlySaved())"
+        [class.liked]="filter()==='saved'"
+        (click)="change(filter()==='saved'?'':'saved')"
       >
         <i-co
           name="heart"
           [s]="18"
-        />{{onlySaved()?t('Toate','All'):t('Favorite','Saved')}}
+        />{{filter()==='saved'?t('Toate','All'):t('Favorite','Saved')}}
         ({{gallery.saved().length}})
       </button>
     </div>
+    <div class="room-filter">
+      <button class="btn" [class.dark]="!filter()" (click)="change('')">
+        {{t('Toate','All')}}
+      </button>
+      @for(r of rooms;track r.file){
+      <button
+        class="btn"
+        [class.dark]="filter()===r.file"
+        (click)="change(r.file)"
+      >
+        {{t(r.ro,r.en)}}
+      </button>
+      }
+    </div>
     <div class="thumbs">
-      @for(i of indexes();track i){
-      <button (click)="open(i)" [class.chosen]="current()===i">
+      @for(p of visible();track p.id){
+      <button (click)="open(p)" [class.chosen]="current()===p">
         <img
-          [src]="'/images/'+rooms[i].file+'.webp'"
-          [alt]="t(rooms[i].ro,rooms[i].en)"
+          loading="lazy"
+          [src]="'/photos/thumbs/'+p.id+'.webp'"
+          [alt]="t(p.ro,p.en)"
         />
       </button>
       }@empty{<small
@@ -39,23 +57,15 @@
         heart to save images during this visit.')}}</small
       >}
     </div>
-    <small class="caption"
-      >{{t('Vizualizări AI după fotografiile gazdei. Vezi fotografiile originale
-      pe','AI illustrations based on the host’s photos. See original photos
-      on')}}
-      <a [href]="booking" target="_blank" rel="noopener noreferrer"
-        >Booking.com</a
-      >.</small
-    >
   </div>
   <section class="panel pad">
     <div class="location"><i-co name="pin" [s]="17" />1 Mai, Craiova</div>
     <h1>Comfort Apartment</h1>
     <p>
       {{t('Ai la dispoziție întregul apartament de 50 m², cu dormitor separat,
-      living și bucătărie. Parcarea privată este gratuită.','Enjoy the entire 50
-      m² apartment with a separate bedroom, living room and kitchen. Private
-      parking is free.')}}
+      living, bucătărie și balcon închis. Parcarea privată este
+      gratuită.','Enjoy the entire 50 m² apartment with a separate bedroom,
+      living room, kitchen and enclosed balcony. Private parking is free.')}}
     </p>
     <div class="pills">
       <button class="btn" [class.dark]="panel()===0" (click)="panel.set(0)">
@@ -104,6 +114,12 @@
     } }
     <div class="pair">
       <a
+        routerLink="/tur"
+        [queryParams]="{camera:current().room}"
+        class="btn white"
+        ><i-co name="play" [s]="18" />{{t("Tur foto","Photo tour")}}</a
+      >
+      <a
         class="btn dark"
         [href]="booking"
         target="_blank"
@@ -119,13 +135,16 @@
   class="viewer"
   (keydown.arrowleft)="step(-1)"
   (keydown.arrowright)="step(1)"
-  (touchstart)="touch=$event.touches[0].clientX"
-  (touchend)="swipe($event.changedTouches[0].clientX)"
+  (touchstart)="touch=$event.touches[0].clientX;touchY=$event.touches[0].clientY"
+  (touchend)="swipe($event.changedTouches[0])"
 >
-  <img
-    [src]="'/images/'+rooms[current()].file+'.webp'"
-    [alt]="t(rooms[current()].ro,rooms[current()].en)"
-  />
+  <div class="zoom-window" [class.zoomed]="zoom()">
+    <img
+      [src]="'/photos/'+current().id+'.jpg'"
+      [alt]="t(current().ro,current().en)"
+      (dblclick)="zoom.set(!zoom())"
+    />
+  </div>
   <button
     class="round white close"
     [attr.aria-label]="t('Închide','Close')"
@@ -133,23 +152,40 @@
   >
     <i-co name="x" />
   </button>
+  <button
+    class="round white zoom-control"
+    [attr.aria-label]="zoom()?t('Micșorează','Zoom out'):t('Mărește','Zoom in')"
+    (click)="zoom.set(!zoom())"
+  >
+    <i-co [name]="zoom()?'unzoom':'zoom'" />
+  </button>
   <div class="line">
-    <button class="round white" aria-label="←" (click)="step(-1)">
+    <button
+      class="round white"
+      [attr.aria-label]="t('Înapoi','Previous')"
+      (click)="step(-1)"
+    >
       <i-co name="left" />
     </button>
-    <strong
-      >{{t(rooms[current()].ro,rooms[current()].en)}} · {{current()+1}} /
-      {{rooms.length}}</strong
+    <strong aria-live="polite"
+      >{{t(current().ro,current().en)}}<small
+        >{{position()}} / {{visible().length}}</small
+      ></strong
     >
     <button
       class="round white"
-      [class.liked]="gallery.saved().includes(current())"
+      [class.liked]="gallery.saved().includes(current().id)"
       [attr.aria-label]="t('Favorite','Saved')"
-      (click)="gallery.toggle(current())"
+      [attr.aria-pressed]="gallery.saved().includes(current().id)"
+      (click)="toggle()"
     >
       <i-co name="heart" />
     </button>
-    <button class="round white" aria-label="→" (click)="step(1)">
+    <button
+      class="round white"
+      [attr.aria-label]="t('Înainte','Next')"
+      (click)="step(1)"
+    >
       <i-co name="right" />
     </button>
   </div>

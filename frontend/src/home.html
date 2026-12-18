@@ -3,14 +3,15 @@
     <div
       class="hero"
       aria-roledescription="carusel"
-      (touchstart)="touch=$event.touches[0].clientX"
-      (touchend)="swipe($event.changedTouches[0].clientX)"
+      (touchstart)="touch=$event.touches[0].clientX; touchY=$event.touches[0].clientY"
+      (touchend)="swipe($event.changedTouches[0].clientX,$event.changedTouches[0].clientY)"
     >
       @for(r of rooms;track r.file;let i=$index){
       <img
         class="scene"
         [class.shown]="i===current()"
-        [src]="'/images/'+r.file+'.webp'"
+        [src]="'/photos/'+r.id+'.jpg'"
+        [style.object-position]="r.focus"
         [alt]="t(r.ro,r.en)"
         [attr.aria-hidden]="i!==current()"
         [attr.fetchpriority]="i===0?'high':'low'"
@@ -40,22 +41,31 @@
           centre')}}</span
         >
         }
-        <button
-          class="round glass love"
-          [attr.aria-label]="saved()?t('Elimină din favorite','Unsave'):t('Salvează imaginea','Save image')"
-          [attr.aria-pressed]="saved()"
-          [class.liked]="saved()"
-          (click)="gallery.toggle(current())"
-        >
-          <i-co name="heart" [s]="23" />
-        </button>
+        <div class="hero-actions">
+          <a
+            class="badge glass tour-link"
+            routerLink="/tur"
+            [queryParams]="{camera: rooms[current()].file}"
+          >
+            <i-co name="play" [s]="19" />{{t('Tur foto','Photo tour')}}
+          </a>
+          <button
+            class="round glass love"
+            [attr.aria-label]="saved()?t('Elimină din favorite','Unsave'):t('Salvează imaginea','Save image')"
+            [attr.aria-pressed]="saved()"
+            [class.liked]="saved()"
+            (click)="gallery.toggle(rooms[current()].id)"
+          >
+            <i-co name="heart" [s]="23" />
+          </button>
+        </div>
       </div>
       <div class="hero-bottom">
         <div class="hero-copy">
           @if(inTour()){
           <span class="tour-label"
             >{{t('Turul apartamentului','Apartment tour')}} · 0{{current()+1}} /
-            05</span
+            0{{rooms.length}}</span
           >
           @for(r of rooms;track r.file){@if(r===rooms[current()]){
           <h1 class="enter">{{t(r.ro,r.en)}}</h1>
@@ -71,7 +81,10 @@
             >
           </div>
           }
-          <a class="detail-button glass" routerLink="/apartament"
+          <a
+            class="detail-button glass"
+            routerLink="/apartament"
+            [queryParams]="inTour()?{camera:rooms[current()].file}:{}"
             >{{t('Vezi detalii','View details')}}<i-co
               class="round"
               name="next"
@@ -106,11 +119,7 @@
       @if(!inTour()){<button class="scroll-hint" (click)="startTour()">
         <i-co name="mouse" [s]="18" />{{t('Derulează pentru tur','Scroll for
         tour')}}</button
-      >}
-      <small class="render-tag" [hidden]="video()&&inTour()"
-        >{{t('Randare AI','AI rendering')}}</small
-      >
-      @if(inTour()){
+      >} @if(inTour()){
       <div class="tour-progress" [style.width.%]="progress()*100"></div>
       }
     </div>

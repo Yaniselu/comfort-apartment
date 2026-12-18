@@ -45,12 +45,13 @@ import { RouterLink } from "@angular/router";
           }}
         </p>
         <div class="line">
-          <strong>{{ t("Vineri, 18 dec.", "Fri, 18 Dec") }}</strong
-          >18:30 – 19:30
+          <strong>{{ t("Vineri, 18 dec.", "Fri, 18 Dec") }}</strong>18:30 –
+          19:30
         </div>
         <div class="line">
-          <strong>{{ t("19 și 20 dec.", "19 & 20 Dec") }}</strong
-          >{{ t("18:30 și 19:30", "18:30 and 19:30") }}
+          <strong>{{ t("19 și 20 dec.", "19 & 20 Dec") }}</strong>{{
+            t("18:30 și 19:30", "18:30 and 19:30")
+          }}
         </div>
         <p>
           {{
@@ -140,9 +141,10 @@ export class Info {
       contractuale folosește
       <a [href]="booking" target="_blank" rel="noopener noreferrer"
         >pagina proprietății pe Booking.com</a
-      >. Aici nu se încheie rezervări și nu se fac plăți. Imaginile
-      apartamentului sunt ilustrative, generate cu AI după capturi ale gazdei.
-      Verifică imaginile originale din anunț înainte de rezervare.
+      >. Aici nu se încheie rezervări și nu se fac plăți. Cele 20 de fotografii
+      ale apartamentului sunt oferite de gazdă. Turul cinematic folosește
+      exclusiv aceste fotografii. În galerie le poți vedea integral, inclusiv
+      detaliile din bucătărie și baie.
     </p>
     @if (operator()) {
       <h2>Operator și contact</h2>
@@ -153,8 +155,9 @@ export class Info {
       Pentru accesul la instrucțiunile de cazare folosim un identificator
       aleatoriu, amprenta criptografică a codului și intervalul sejurului.
       Temeiul este executarea contractului de cazare, art. 6 alin. (1) lit. b
-      GDPR. Înregistrarea expirată se șterge la următoarea curățare orară, cât
-      timp serverul funcționează, sau la revocare.
+      GDPR. Accesul se încheie automat la expirare. Codurile expirate sunt
+      eliminate la următoarea actualizare a ghidului sau a sesiunii de
+      administrare.
     </p>
     <p>
       Pentru prevenirea abuzurilor, serverul folosește temporar adresa IP a

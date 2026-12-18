@@ -2,6 +2,9 @@ import { Component, Injectable, input, signal } from "@angular/core";
 import {
   LucideDynamicIcon,
   LucideHouse,
+  LucideZoomIn,
+  LucideZoomOut,
+  LucidePause,
   LucideBell,
   LucideKeyRound,
   LucideMap,
@@ -66,6 +69,9 @@ import {
 
 export const icons = {
   house: LucideHouse,
+  zoom: LucideZoomIn,
+  unzoom: LucideZoomOut,
+  pause: LucidePause,
   bell: LucideBell,
   key: LucideKeyRound,
   map: LucideMap,
@@ -191,13 +197,6 @@ export const booking =
   "https://www.booking.com/hotel/ro/comfort-apartment-craiova1.ro.html";
 export const fair =
   "https://www.primariacraiova.ro/ro/a/4101/colinde-%C8%99i-atmosfer%C4%83-de-poveste,-la-t%C3%A2rgul-de-cr%C4%83ciun-din-craiova";
-export const rooms = [
-  { file: "bedroom", ro: "Dormitor", en: "Bedroom", icon: "bed" },
-  { file: "living", ro: "Living", en: "Living room", icon: "sofa" },
-  { file: "kitchen", ro: "Bucătărie", en: "Kitchen", icon: "food" },
-  { file: "bathroom", ro: "Baie", en: "Bathroom", icon: "bath" },
-  { file: "hall", ro: "Hol", en: "Entrance", icon: "door" },
-] as const;
 export const tabs = [
   { path: "/", ro: "Acasă", en: "Home", icon: "house" },
   { path: "/apartament", ro: "Apartament", en: "Apartment", icon: "bed" },

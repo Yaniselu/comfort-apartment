@@ -1,6 +1,6 @@
 # Comfort Apartment · Craiova
 
-Angular 22 și Spring Boot 4 pe Java 21. Aplicația și API-ul rulează pe aceeași origine. Site-ul prezintă apartamentul, iar rezervarea și plata se fac pe Booking.com. Ghidul privat nu înlocuiește procesul legal de înregistrare a turiștilor.
+Interfață Angular 22 cu API Spring Boot 4 pe Java 21 pentru serverul propriu și adaptor Node.js pentru Vercel Functions. Aplicația și API-ul rulează pe aceeași origine. Site-ul prezintă apartamentul, iar rezervarea și plata se fac pe Booking.com. Ghidul privat nu înlocuiește procesul legal de înregistrare a turiștilor.
 
 ## Pornire locală
 
@@ -29,21 +29,24 @@ cd ..
 
 JAR-ul include fișierele din `frontend/dist/browser`. În dezvoltare poți rula suplimentar `npm start` în `frontend`. Proxy-ul pentru `/api` folosește portul 3000. Verifică `npm audit` și dependențele Maven înainte de publicare. Testele Java acoperă inclusiv limitele în timp, orarul de vară, revocarea, reluarea după restart, modificarea fișierului criptat, autentificarea, refuzul cererilor cross-site și limitarea cererilor.
 
-## Turul controlat prin derulare
+## Fotografii și tur cinematic
 
-Sunt incluse cinci randări AI orientative pornind de la capturile gazdei. Înainte de publicare înlocuiește-le cu fotografiile originale verificate și actualizează mențiunile despre randări din galerie, pagina principală, check-in și textul legal. Păstrează numele din `frontend/public/images` și elimină metadatele de localizare. Nu include capturile cu interfața Booking sau bara de adresă.
+Galeria folosește toate cele 20 de fotografii originale de 1600 × 1200 px, păstrate în `frontend/public/photos`. Miniaturile WebP separate se încarcă la cerere. Verifică întotdeauna metadatele și reflexiile înainte de a adăuga fotografii. Fișierele din `public` și din depozitul Git sunt accesibile altor persoane.
 
-Pentru turul video, filmează orizontal, cu focalizarea și expunerea stabile, mișcări lente și fără zoom digital. Pentru o reconstrucție 3D separată sunt utile trasee suprapuse, filmate din mai multe unghiuri, inclusiv trecerile dintre camere. Evită persoanele, parolele, codurile, documentele, cheile și numerele apartamentelor. Inspectează reflexiile.
+La `/#/tur` sunt 14 cadre fotografice grupate pe șase zone, cu tranziții, redare automată, ecran complet, navigare prin derulare, taste sau gesturi. La preferința de mișcare redusă sunt dezactivate zoomul și estomparea. Ordinea cadrelor se află în `frontend/src/tour.ts`. Galeria și punctele de încadrare se configurează în `frontend/src/photos.ts`. Celelalte șase cadre se găsesc în galerie. Nu sunt incluse randări sau filmări sintetice.
 
-Montează un clip cu cinci secvențe de durate egale, în ordinea dormitor, living, bucătărie, baie, hol. Pentru altă ordine modifică `rooms` din `frontend/src/shared.ts`. Un clip randat dintr-o scenă 3D se poate folosi în același mod. Scriptul FFmpeg pregătește fișierul pentru căutare rapidă în ambele sensuri și elimină sunetul și metadatele. Reconstrucția 3D necesită materialul sursă și procesare separată.
+Opțional, pentru un viitor clip real pe serverul Spring, folosește `bash scripts/tour.sh /cale/absoluta/film-montat.mp4` și recompilează. Pe pagina principală respectă ordinea din `rooms` la montaj. Turul fotografic separat rămâne disponibil.
 
-```sh
-bash scripts/tour.sh /cale/absoluta/film-montat.mp4
-```
+## Vercel
 
-Recompilează proiectul. Spring detectează `frontend/public/tour.mp4` inclus în JAR și suportă HTTP Range. Păstrează suportul pentru răspunsuri 206 pe proxy. Pentru vizitatorii care preferă mișcare redusă rămân comenzile manuale. Testează și pe Safari iOS și Android cu filmul final.
+Din rădăcina proiectului, `npm ci`, `npm test` și `npm run build` verifică adaptorul și compilează interfața. Configurația din `vercel.json` publică numai directorul rezultat și trimite cererile API la `api/guide.js`. Serverul folosește biblioteca oficială Vercel Blob, cu citiri fără cache, scrieri condiționate prin ETag și criptare AES-256-GCM. O actualizare concurentă poate întoarce HTTP 409. Reîncarcă starea înainte de a încerca din nou.
 
-## Configurare pentru producție
+- Folosește un spațiu Vercel Blob **privat** separat pentru fiecare mediu. Conectează-l prin OIDC la proiect. Configurează `ADMIN_PASSWORD` și `APP_KEY` ca secrete în Vercel, cu valori diferite pentru fiecare mediu, înainte de deploy. Lipsa secretelor închide accesul privat. Datele criptate de serverul Java și de adaptorul Vercel au formate diferite.
+- Nu utiliza date reale în Preview. Păstrează activă autentificarea Vercel și permite acces la secrete doar codului verificat. Nu distribui linkuri care ocolesc autentificarea. Înlocuiește parola din Project Settings → Environment Variables, apoi publică din nou și dezactivează versiunile vechi cu acces la date. Păstrează cheia de criptare neschimbată pentru același spațiu de stocare.
+- Verifică după publicare accesul la ghid, expirarea și revocarea. Sesiunea administratorului expiră după 15 minute. În Vercel, înregistrările expirate se curăță la autentificare sau actualizare. Limitarea cererilor în memorie se aplică fiecărei instanțe. Înainte de deschiderea către public configurează și limite centralizate în firewall pentru rutele private, protejând inclusiv accesul direct la funcție.
+- Folosește un plan care permite activitatea comercială pentru lansarea serviciului de cazare. Completează informațiile despre operator și verifică obligațiile de mai jos. Nu include secrete în Git, ZIP, HTML, imagini sau loguri.
+
+## Configurare pentru serverul Spring Boot
 
 Folosește o singură instanță. Rulează JAR-ul cu un utilizator dedicat, în spatele unui proxy HTTPS. Configurează secretele printr-un serviciu de gestiune a secretelor. Nu folosi fișierele de test și nu încărca niciodată directorul `data` în zona publică.
 

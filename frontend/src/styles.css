@@ -53,7 +53,8 @@ section {
 router-outlet + * {
   animation: enter 0.47s var(--ease) both;
 }
-router-outlet + *:has(.stage) {
+router-outlet + *:has(.stage),
+router-outlet + *:has(.walk) {
   animation: none;
 }
 a,
@@ -1654,5 +1655,362 @@ input.short {
   }
   .pinned {
     position: static;
+  }
+}
+
+.hero-actions,
+.walk-rooms,
+.cinema-foot,
+.walk-caption,
+.room-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.hero .scene {
+  filter: brightness(1.16) saturate(1.08);
+  transform: scale(1.045);
+  transition:
+    opacity 0.6s ease,
+    transform 2.4s var(--ease);
+}
+.hero .scene.shown {
+  transform: scale(1);
+}
+.hero .veil {
+  background:
+    linear-gradient(90deg, #160f0842, transparent 71%),
+    linear-gradient(0deg, #130e09a8, transparent 70%);
+}
+.hero .hero-top {
+  align-items: center;
+}
+.tour-link {
+  background: #30251a62;
+}
+.hero-actions .tour-link:hover {
+  background: #241e16aa;
+}
+.album {
+  min-width: 0;
+}
+.room-filter {
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 0 0 17px;
+}
+.room-filter .btn {
+  font-size: 13px;
+  min-height: 36px;
+  padding: 7px 12px;
+}
+.thumbs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.thumbs small {
+  grid-column: 1/-1;
+}
+.thumbs button {
+  aspect-ratio: 1.28;
+}
+.zoom-window {
+  overflow: auto;
+  max-height: min(67dvh, calc(88dvh - 112px));
+  overscroll-behavior: contain;
+  border-radius: 20px;
+  scrollbar-width: thin;
+}
+.zoom-window img {
+  height: auto;
+  max-height: min(67dvh, calc(88dvh - 112px));
+  cursor: zoom-in;
+}
+.zoom-window.zoomed img {
+  max-height: none;
+  max-width: none;
+  width: max(160%, min(1000px, 200vw));
+  cursor: zoom-out;
+}
+.zoom-control {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  width: 40px;
+  height: 40px;
+  background: #fffd;
+}
+.viewer strong {
+  font-size: 15px;
+}
+.walk {
+  position: relative;
+}
+.walk:after {
+  content: "";
+  height: 335svh;
+  display: block;
+}
+.walk-stick {
+  position: sticky;
+  top: 12px;
+}
+.theatre {
+  height: clamp(345px, calc(100svh - 355px), 740px);
+  width: 100%;
+  isolation: isolate;
+  position: relative;
+  background: #31271f;
+  color: #fff;
+  overflow: hidden;
+  border-radius: 32px;
+}
+.theatre-back {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.theatre .veil {
+  background:
+    linear-gradient(0deg, #100d0b94, transparent 47%),
+    linear-gradient(180deg, #100d0b32, transparent 25%);
+}
+.cinema-foot {
+  position: absolute;
+  bottom: 5%;
+  left: 3%;
+  right: 3%;
+  justify-content: space-between;
+  align-items: flex-end;
+  z-index: 4;
+  pointer-events: none;
+}
+.cinema-foot h1 {
+  font-size: clamp(30px, 3.8vw, 56px);
+  margin: 0;
+}
+.cinema-foot .tour-label {
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+.cinema-foot .tools,
+.cinema-foot a,
+.theatre .hero-top a {
+  pointer-events: auto;
+}
+.theatre .hero-top {
+  pointer-events: none;
+}
+.cinema-foot .white {
+  color: var(--ink);
+  background: #fff;
+}
+.walk-rooms {
+  margin: 18px 0 12px;
+}
+.walk-rooms button {
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 50px;
+  background: #ffffff8a;
+  flex: 1;
+  padding: 6px;
+}
+.walk-rooms img {
+  width: 47px;
+  height: 47px;
+  border-radius: 100%;
+}
+.walk-rooms button.active-room {
+  background: var(--ink);
+  color: #fff;
+}
+.walk-caption {
+  justify-content: space-between;
+  gap: 3px;
+}
+@media (max-width: 1000px) {
+  .walk-rooms button {
+    gap: 7px;
+    font-size: 12px;
+  }
+  .walk-rooms img {
+    width: 33px;
+    height: 33px;
+  }
+  .walk-rooms {
+    gap: 6px;
+  }
+  .walk-caption small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .hero-actions {
+    gap: 6px;
+  }
+  .tour-link {
+    padding-inline: 11px;
+  }
+  .thumbs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .thumbs button {
+    aspect-ratio: 1.1;
+  }
+  .viewer strong {
+    font-size: 12px;
+    line-height: 1.27;
+  }
+  .walk-rooms {
+    margin: 13px 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .walk-rooms button {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .walk-rooms img {
+    width: 31px;
+    height: 31px;
+  }
+  .walk-caption {
+    align-items: flex-start;
+    flex-direction: column;
+    padding-left: 4px;
+  }
+  .walk-caption small {
+    font-size: 11px;
+  }
+  .theatre {
+    height: clamp(318px, calc(100svh - 360px), 660px);
+    border-radius: 26px;
+  }
+  .theatre .round {
+    width: 39px;
+    height: 39px;
+  }
+  .cinema-foot {
+    left: 18px;
+    right: 18px;
+    bottom: 18px;
+  }
+  .cinema-foot .tools {
+    gap: 6px;
+  }
+  .cinema-foot .link {
+    font-size: 12px;
+  }
+  .cinema-foot .reset-view {
+    position: absolute;
+    right: 0;
+    bottom: 50px;
+  }
+  .room-filter .btn {
+    min-height: 35px;
+    font-size: 12px;
+    padding: 6px 12px;
+  }
+  .theatre .veil {
+    background: linear-gradient(0deg, #100d0bb0, transparent 48%);
+  }
+}
+@media (max-width: 380px) {
+  .walk-rooms button {
+    font-size: 11px;
+  }
+  .walk-rooms img {
+    width: 23px;
+    height: 23px;
+  }
+  .hero .badge {
+    font-size: 11px;
+    padding: 10px 8px;
+    gap: 4px;
+  }
+  .viewer .line {
+    flex-wrap: wrap;
+  }
+  .viewer .line strong {
+    order: -1;
+    width: 100%;
+    text-align: center;
+  }
+  .cinema-foot h1 {
+    font-size: 24px;
+  }
+  .cinema-foot .link {
+    font-size: 11px;
+  }
+  .cinema-foot .tools {
+    gap: 3px;
+  }
+  .theatre .round {
+    width: 35px;
+    height: 35px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .theatre {
+    height: 65svh;
+    min-height: 218px;
+  }
+  .walk-rooms {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .walk-rooms img,
+  .walk-caption {
+    display: none;
+  }
+  .walk-rooms button {
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero .scene {
+    transform: none;
+  }
+}
+
+.theatre .hero-top button {
+  pointer-events: auto;
+}
+body:has(.theatre.immersive) {
+  overflow: hidden;
+}
+body:has(.theatre.immersive) header,
+body:has(.theatre.immersive) nav {
+  display: none;
+}
+body:has(.theatre.immersive) .walk-stick {
+  z-index: 20;
+}
+.theatre.immersive {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  border-radius: 0;
+  z-index: 30;
+  background: #100f0e;
+}
+.theatre.immersive .theatre-back {
+  object-fit: contain;
+  object-position: center !important;
+  transform-origin: center !important;
+}
+.theatre-back {
+  pointer-events: none;
+}
+.walk-caption .link {
+  flex-shrink: 0;
+}
+@media (max-width: 760px) {
+  .walk-caption .link {
+    font-size: 12px;
+    padding-block: 4px;
   }
 }
