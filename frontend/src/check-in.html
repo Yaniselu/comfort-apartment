@@ -1,0 +1,90 @@
+@if(guest();as g){
+<section class="section-title">
+  <h1>{{t('Ghidul sejurului','Your stay')}}</h1>
+  <button class="btn dark" (click)="lock()">
+    <i-co name="lock" [s]="16" />{{t('Închide','Lock')}}
+  </button>
+</section>
+<p>
+  {{t('Acces până la','Access until')}} {{fmt(g.expires,ui.en())}} · {{t('ora
+  României','Romanian time')}}
+</p>
+<div class="info-grid">
+  @for(f of fields;track f[0]){ @if(g.guide[f[0]]){
+  <article class="panel pad guide">
+    <h3><i-co [name]="f[3]" />{{t(f[1],f[2])}}</h3>
+    <p class="preserve">{{g.guide[f[0]]}}</p>
+    @if(f[0]==='address'){<map-links [query]="g.guide.address" />}
+    @if(f[0]==='wifi'||f[0]==='ssid'||f[0]==='door'){<button
+      class="link"
+      (click)="ui.copy(g.guide[f[0]])"
+    >
+      <i-co name="copy" [s]="17" />{{t('Copiază','Copy')}}</button
+    >}
+  </article>
+  } }
+</div>
+}@else{
+<section class="auth">
+  <div class="side-image">
+    <img src="/images/hall.webp" alt="" /><span class="render-tag"
+      >{{t('Randare AI','AI rendering')}}</span
+    >
+  </div>
+  <form class="pad" (ngSubmit)="unlock()" autocomplete="off">
+    <i-co name="key" class="key-icon" [s]="31" />
+    <h1>Check-in</h1>
+    <p>
+      {{t('Introdu codul primit de la gazdă pentru a vedea adresa,
+      instrucțiunile de acces și datele Wi-Fi.','Enter the code from your host
+      to see your address, arrival instructions and Wi-Fi details.')}}
+    </p>
+    <label
+      >{{t('Cod de acces','Access code')}}
+      <div class="code-field">
+        <input
+          [type]="show()?'text':'password'"
+          name="access-code"
+          placeholder="XXXX-XXXX-XXXX"
+          [(ngModel)]="input"
+          required
+          maxlength="32"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+        />
+        <button
+          type="button"
+          class="round"
+          [attr.aria-label]="t('Arată sau ascunde codul','Show or hide code')"
+          (click)="show.set(!show())"
+        >
+          <i-co [name]="show()?'closed':'eye'" [s]="19" />
+        </button>
+      </div>
+    </label>
+    @if(error()){
+    <p role="alert">{{error()}}</p>
+    }
+    <button
+      class="btn dark wide"
+      type="submit"
+      [disabled]="busy()||!input.trim()"
+    >
+      <i-co
+        name="lock"
+        [s]="18"
+      />{{busy()?t('Verificăm…','Checking…'):t('Deblochează detaliile','Unlock
+      details')}}
+    </button>
+    <small
+      >{{t('Codul este valabil doar în intervalul stabilit de gazdă. Dacă nu ai
+      codul, scrie-i pe','Your code only works within the dates agreed with your
+      host. Need your code? Contact them on')}}
+      <a [href]="booking" target="_blank" rel="noopener noreferrer"
+        >Booking.com</a
+      >.</small
+    >
+  </form>
+</section>
+}

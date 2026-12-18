@@ -1,0 +1,148 @@
+<div class="admin" lang="ro">
+  @if(state();as data){
+  <div class="section-title">
+    <h1>Administrare</h1>
+    <button class="btn white" (click)="logout()">
+      <i-co name="logout" [s]="17" />Ieșire
+    </button>
+  </div>
+  @if(message()){
+  <p role="alert">{{message()}}</p>
+  } @if(edit()){
+  <form (ngSubmit)="save()" class="panel pad" autocomplete="off">
+    <h2>Ghidul privat al apartamentului</h2>
+    <p>
+      Aceste detalii vor fi accesibile tuturor oaspeților cu un cod valabil. În
+      primul câmp scrie doar strada, numărul și orașul pentru navigație. Nu
+      include coduri sau numărul apartamentului în adresă.
+    </p>
+    <div class="info-grid">
+      @for(f of fields;track f[0]){
+      <label
+        >{{f[1]}}{{f[0]==='notes'?' (opțional)':''}}
+        <textarea
+          [attr.name]="f[0]"
+          [name]="f[0]"
+          [required]="f[0]!=='notes'"
+          [(ngModel)]="guide[f[0]]"
+          rows="3"
+          [maxlength]="({address:200,apartment:200,door:100,entry:1500,parking:1000,ssid:150,wifi:150,quiet:200,heat:1500,checkout:1000,contact:200,notes:1500})[f[0]]"
+        ></textarea>
+      </label>
+      }
+    </div>
+    <div class="pair">
+      <button class="btn dark" [disabled]="busy()">Salvează ghidul</button>
+      @if(data.guide){<button
+        class="btn white"
+        type="button"
+        (click)="edit.set(false)"
+      >
+        Renunță</button
+      >}
+    </div>
+  </form>
+  }@else{
+  <div class="info-grid">
+    <form (ngSubmit)="issue()" class="panel pad">
+      <h2>Cod nou</h2>
+      <p>
+        Alege perioada de acces în ora României. Codul expiră la ora de plecare.
+      </p>
+      <label
+        >Început<input
+          type="datetime-local"
+          [(ngModel)]="start"
+          required
+          name="start"
+      /></label>
+      <label
+        >Sfârșit<input
+          type="datetime-local"
+          [(ngModel)]="end"
+          required
+          name="end"
+          [min]="start"
+      /></label>
+      <button
+        class="btn dark wide"
+        [disabled]="busy()||!start||!end||start>=end"
+      >
+        <i-co name="key" />Generează cod
+      </button>
+      @if(issued();as result){
+      <section class="quote" aria-live="polite">
+        <strong class="new-code">{{result.code}}</strong>
+        <small
+          >Copiază codul acum. Este afișat o singură dată. Trimite-l doar
+          oaspetelui prin canalul de rezervare.</small
+        >
+        <div class="pair">
+          <button
+            type="button"
+            class="btn white"
+            (click)="ui.copy(result.code)"
+          >
+            Copiază</button
+          ><button type="button" class="btn white" (click)="issued.set(null)">
+            Ascunde
+          </button>
+        </div>
+      </section>
+      }
+    </form>
+    <section class="panel pad">
+      <h2>Perioade de acces</h2>
+      @for(s of data.stays;track s.id){
+      <article class="stay">
+        <strong>{{fmt(s.start)}} → {{fmt(s.end)}}</strong>
+        <small>Ref. {{s.id.slice(0,8)}}</small>
+        @if(confirm()!==s.id){<button
+          class="link red"
+          (click)="confirm.set(s.id)"
+        >
+          <i-co name="trash" [s]="16" /> Revocă</button
+        >} @else{
+        <div class="pair">
+          <button class="btn danger" (click)="revoke(s)" [disabled]="busy()">
+            Confirm revocarea</button
+          ><button class="btn white" (click)="confirm.set('')">Renunță</button>
+        </div>
+        }
+      </article>
+      }@empty{
+      <p>Nu ai coduri active sau programate.</p>
+      }
+      <hr />
+      <button class="btn white" (click)="beginEdit()">
+        Editează ghidul privat
+      </button>
+    </section>
+  </div>
+  } }@else{
+  <form class="panel pad login" (ngSubmit)="login()">
+    <i-co name="shield" class="tile" [s]="26" />
+    <h1>Administrare</h1>
+    <label
+      >Utilizator<input
+        name="username"
+        [(ngModel)]="user"
+        autocomplete="username"
+        required
+    /></label>
+    <label
+      >Parolă<input
+        name="password"
+        [(ngModel)]="password"
+        type="password"
+        autocomplete="current-password"
+        maxlength="128"
+        required
+    /></label>
+    @if(message()){
+    <p role="alert">{{message()}}</p>
+    }
+    <button class="btn dark wide" [disabled]="busy()">Autentificare</button>
+  </form>
+  }
+</div>

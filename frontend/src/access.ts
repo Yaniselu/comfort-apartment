@@ -1,0 +1,276 @@
+import {
+  Component,
+  inject,
+  signal,
+  OnDestroy,
+  HostListener,
+} from "@angular/core";
+import { FormsModule } from "@angular/forms";
+import { Ui, Icon, MapLinks, booking } from "./shared";
+
+const fields = [
+  ["address", "Adresa pentru navigație", "Address for navigation", "pin"],
+  [
+    "apartment",
+    "Bloc, scară, etaj și apartament",
+    "Building, entrance, floor and flat",
+    "house",
+  ],
+  ["door", "Cod de acces în bloc", "Building entry code", "key"],
+  ["entry", "Acces și preluarea cheilor", "Entry and key collection", "door"],
+  ["parking", "Unde parchezi", "Parking", "parking"],
+  ["ssid", "Rețeaua Wi-Fi", "Wi-Fi network", "wifi"],
+  ["wifi", "Parola Wi-Fi", "Wi-Fi password", "lock"],
+  ["quiet", "Ore de liniște", "Quiet hours", "moon"],
+  ["heat", "Cum folosești termostatul", "How to use the thermostat", "heat"],
+  ["checkout", "Instrucțiuni de plecare", "Check-out instructions", "clock"],
+  ["contact", "Contact gazdă", "Host contact", "phone"],
+  ["notes", "Alte informații", "Other information", "info"],
+] as const;
+type Guide = Record<(typeof fields)[number][0], string>;
+type Stay = { id: string; start: string; end: string };
+type Guest = { guide: Guide; expires: string; remainingSeconds: number };
+type Dashboard = { guide: Guide | null; stays: Stay[] };
+type Issued = { stay: Stay; code: string };
+
+function fmt(time: string, en = false) {
+  return new Date(time).toLocaleString(en ? "en-GB" : "ro-RO", {
+    timeZone: "Europe/Bucharest",
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
+async function post<T>(
+  path: string,
+  body: unknown,
+  token?: string,
+): Promise<T> {
+  const res = await fetch("/api/" + path, {
+    method: "POST",
+    credentials: "omit",
+    cache: "no-store",
+    redirect: "error",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Comfort": "1",
+      ...(token ? { Authorization: "Bearer " + token } : {}),
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!res.ok) throw res.status;
+  return path === "admin/logout" ? (undefined as T) : ((await res.json()) as T);
+}
+
+@Component({
+  imports: [Icon, FormsModule, MapLinks],
+  templateUrl: "./check-in.html",
+})
+export class CheckIn implements OnDestroy {
+  ui = inject(Ui);
+  t = this.ui.t;
+  fields = fields;
+  booking = booking;
+  fmt = fmt;
+  input = "";
+  show = signal(false);
+  guest = signal<Guest | null>(null);
+  busy = signal(false);
+  error = signal("");
+  private secret = "";
+  private expires = 0;
+  private timer = 0;
+  private generation = 0;
+  private timeout = 0;
+  async unlock(refresh = false) {
+    if (this.busy()) return;
+    const id = this.generation;
+    this.busy.set(true);
+    this.error.set("");
+    const code = refresh ? this.secret : this.input.trim();
+    const started = Date.now();
+    try {
+      const guest = await post<Guest>("unlock", { code });
+      if (id !== this.generation) return;
+      this.input = "";
+      this.secret = code;
+      if (!refresh) this.expires = started + 900000;
+      const until = Math.min(
+        this.expires,
+        started + guest.remainingSeconds * 1000,
+      );
+      if (Date.now() >= until) {
+        this.lock();
+        return;
+      }
+      this.guest.set(guest);
+      clearTimeout(this.timeout);
+      clearTimeout(this.timer);
+      this.timeout = window.setTimeout(() => this.lock(), until - Date.now());
+      this.timer = window.setTimeout(() => this.unlock(true), 60000);
+    } catch (e) {
+      if (id !== this.generation) return;
+      this.lock();
+      this.error.set(
+        e === 429
+          ? this.t(
+              "Prea multe încercări. Încearcă din nou peste un minut.",
+              "Too many attempts. Try again in a minute.",
+            )
+          : e === 401 || e === 400
+            ? this.t(
+                "Cod invalid sau în afara perioadei de acces. Verifică mesajul gazdei.",
+                "Invalid code or outside your access period. Check your host’s message.",
+              )
+            : this.t(
+                "Nu am putut verifica accesul. Încearcă din nou.",
+                "Could not verify access. Try again.",
+              ),
+      );
+    } finally {
+      if (id === this.generation) this.busy.set(false);
+    }
+  }
+  @HostListener("window:pagehide")
+  lock() {
+    this.generation++;
+    this.guest.set(null);
+    this.secret = "";
+    this.input = "";
+    this.show.set(false);
+    this.busy.set(false);
+    clearTimeout(this.timeout);
+    clearTimeout(this.timer);
+  }
+  @HostListener("document:visibilitychange")
+  visible() {
+    if (!document.hidden && Date.now() >= this.expires && this.guest())
+      this.lock();
+  }
+  ngOnDestroy() {
+    this.lock();
+  }
+}
+
+@Component({ imports: [Icon, FormsModule], templateUrl: "./admin.html" })
+export class Admin implements OnDestroy {
+  ui = inject(Ui);
+  fmt = fmt;
+  fields = fields;
+  user = "admin";
+  password = "";
+  private token = "";
+  private timer = 0;
+  private generation = 0;
+  busy = signal(false);
+  message = signal("");
+  state = signal<Dashboard | null>(null);
+  edit = signal(false);
+  guide = {} as Guide;
+  issued = signal<Issued | null>(null);
+  start = "";
+  end = "";
+  confirm = signal("");
+  async perform(action: () => Promise<void>) {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.message.set("");
+    try {
+      await action();
+    } catch (e) {
+      if (e === 401) this.clear();
+      this.message.set(
+        e === 429
+          ? "Prea multe încercări. Așteaptă un minut."
+          : e === 401
+            ? "Autentificare invalidă sau sesiune expirată."
+            : e === 400
+              ? "Verifică datele și intervalul ales. Ora de final trebuie să fie în viitor."
+              : e === 409
+                ? "Completează ghidul și verifică numărul de coduri active."
+                : "Nu am putut finaliza operațiunea. Verifică serverul și încearcă din nou.",
+      );
+    } finally {
+      this.busy.set(false);
+    }
+  }
+  async login() {
+    const id = this.generation;
+    const data = { username: this.user, password: this.password };
+    this.password = "";
+    await this.perform(async () => {
+      const r = await post<{ token: string }>("login", data);
+      if (id !== this.generation) return;
+      this.token = r.token;
+      this.timer = window.setTimeout(() => this.clear(), 900000);
+      const state = await this.api<Dashboard>("dashboard");
+      if (id !== this.generation) return;
+      this.state.set(state);
+      this.beginEdit();
+      this.edit.set(!state.guide);
+    });
+  }
+  api<T>(path: string, data: unknown = {}) {
+    return post<T>("admin/" + path, data, this.token);
+  }
+  beginEdit() {
+    this.guide = {
+      ...Object.fromEntries(fields.map((f) => [f[0], ""])),
+      ...this.state()?.guide,
+    } as Guide;
+    this.edit.set(true);
+    this.issued.set(null);
+    this.message.set("");
+  }
+  save() {
+    const id = this.generation;
+    this.perform(async () => {
+      const dashboard = await this.api<Dashboard>("guide", this.guide);
+      if (id !== this.generation) return;
+      this.state.set(dashboard);
+      this.edit.set(false);
+      this.ui.notify("Ghid salvat");
+    });
+  }
+  issue() {
+    const id = this.generation;
+    this.perform(async () => {
+      const result = await this.api<Issued>("issue", {
+        start: this.start,
+        end: this.end,
+      });
+      if (id !== this.generation) return;
+      this.issued.set(result);
+      this.state.update((s) => s && { ...s, stays: [result.stay, ...s.stays] });
+    });
+  }
+  revoke(stay: Stay) {
+    const id = this.generation;
+    this.perform(async () => {
+      const dashboard = await this.api<Dashboard>("revoke", { id: stay.id });
+      if (id !== this.generation) return;
+      this.state.set(dashboard);
+      if (this.issued()?.stay.id === stay.id) this.issued.set(null);
+      this.confirm.set("");
+      this.ui.notify("Cod revocat");
+    });
+  }
+  clear() {
+    this.generation++;
+    this.token = "";
+    this.state.set(null);
+    this.edit.set(false);
+    this.guide = {} as Guide;
+    this.issued.set(null);
+    this.password = "";
+    clearTimeout(this.timer);
+  }
+  @HostListener("window:pagehide")
+  logout() {
+    if (this.token) void this.api("logout").catch(() => {});
+    this.clear();
+  }
+  ngOnDestroy() {
+    this.logout();
+  }
+}

@@ -1,0 +1,156 @@
+<section class="detail-grid">
+  <div class="album">
+    <button
+      class="large-photo"
+      [attr.aria-label]="t('Deschide imaginea','Expand photo')"
+      (click)="open(current())"
+    >
+      <img
+        [src]="'/images/'+rooms[current()].file+'.webp'"
+        [alt]="t(rooms[current()].ro,rooms[current()].en)"
+      />
+      <span class="badge glass">{{t('Randare AI','AI rendering')}}</span
+      ><i-co name="expand" class="round glass" />
+    </button>
+    <div class="section-title">
+      <h2>{{t('Galerie','Gallery')}}</h2>
+      <button
+        class="link"
+        [class.liked]="onlySaved()"
+        (click)="onlySaved.set(!onlySaved())"
+      >
+        <i-co
+          name="heart"
+          [s]="18"
+        />{{onlySaved()?t('Toate','All'):t('Favorite','Saved')}}
+        ({{gallery.saved().length}})
+      </button>
+    </div>
+    <div class="thumbs">
+      @for(i of indexes();track i){
+      <button (click)="open(i)" [class.chosen]="current()===i">
+        <img
+          [src]="'/images/'+rooms[i].file+'.webp'"
+          [alt]="t(rooms[i].ro,rooms[i].en)"
+        />
+      </button>
+      }@empty{<small
+        >{{t('Apasă pe inimă pentru a salva imagini în această sesiune.','Tap a
+        heart to save images during this visit.')}}</small
+      >}
+    </div>
+    <small class="caption"
+      >{{t('Vizualizări AI după fotografiile gazdei. Vezi fotografiile originale
+      pe','AI illustrations based on the host’s photos. See original photos
+      on')}}
+      <a [href]="booking" target="_blank" rel="noopener noreferrer"
+        >Booking.com</a
+      >.</small
+    >
+  </div>
+  <section class="panel pad">
+    <div class="location"><i-co name="pin" [s]="17" />1 Mai, Craiova</div>
+    <h1>Comfort Apartment</h1>
+    <p>
+      {{t('Ai la dispoziție întregul apartament de 50 m², cu dormitor separat,
+      living și bucătărie. Parcarea privată este gratuită.','Enjoy the entire 50
+      m² apartment with a separate bedroom, living room and kitchen. Private
+      parking is free.')}}
+    </p>
+    <div class="pills">
+      <button class="btn" [class.dark]="panel()===0" (click)="panel.set(0)">
+        {{t('Facilități','Amenities')}}
+      </button>
+      <button class="btn" [class.dark]="panel()===1" (click)="panel.set(1)">
+        {{t('Locație','Location')}}
+      </button>
+      <button class="btn" [class.dark]="panel()===2" (click)="panel.set(2)">
+        Check-in
+      </button>
+    </div>
+    @switch(panel()){ @case(0){
+    <div class="feature-list enter">
+      @for(f of facilities;track f.icon){<span
+        ><i-co [name]="f.icon" />{{t(f.ro,f.en)}}</span
+      >}
+    </div>
+    } @case(1){
+    <div class="enter">
+      <h3>
+        {{t('La aproximativ 2 km de centru','About 2 km from the centre')}}
+      </h3>
+      <p>
+        {{t('Estimare în linie dreaptă din zona 1 Mai până la Piața Mihai
+        Viteazul. Distanța pe stradă variază în funcție de traseu. Adresa pentru
+        navigație este în ghidul de check-in.','Approximate straight-line
+        distance from the 1 Mai area to Mihai Viteazul Square. Driving distance
+        varies. Find your exact destination in the check-in guide.')}}
+      </p>
+      <a routerLink="/locatii" class="link"
+        >{{t('Explorează orașul','Explore the city')}} <i-co name="next"
+      /></a>
+    </div>
+    } @case(2){
+    <div class="enter">
+      <p>
+        {{t('Folosește codul trimis de gazdă pentru a vedea cum intri în bloc,
+        unde parchezi și cum te conectezi la Wi-Fi.','Use your host’s code for
+        entry instructions, parking and Wi-Fi details.')}}
+      </p>
+      <a class="link" routerLink="/check-in"
+        ><i-co name="key" />{{t('Introdu codul','Enter code')}}</a
+      >
+    </div>
+    } }
+    <div class="pair">
+      <a
+        class="btn dark"
+        [href]="booking"
+        target="_blank"
+        rel="noopener noreferrer"
+        >{{t('Rezervă pe Booking.com','Book on Booking.com')}}
+        <i-co name="up" [s]="18"
+      /></a>
+    </div>
+  </section>
+</section>
+<dialog
+  #viewer
+  class="viewer"
+  (keydown.arrowleft)="step(-1)"
+  (keydown.arrowright)="step(1)"
+  (touchstart)="touch=$event.touches[0].clientX"
+  (touchend)="swipe($event.changedTouches[0].clientX)"
+>
+  <img
+    [src]="'/images/'+rooms[current()].file+'.webp'"
+    [alt]="t(rooms[current()].ro,rooms[current()].en)"
+  />
+  <button
+    class="round white close"
+    [attr.aria-label]="t('Închide','Close')"
+    (click)="viewer.close()"
+  >
+    <i-co name="x" />
+  </button>
+  <div class="line">
+    <button class="round white" aria-label="←" (click)="step(-1)">
+      <i-co name="left" />
+    </button>
+    <strong
+      >{{t(rooms[current()].ro,rooms[current()].en)}} · {{current()+1}} /
+      {{rooms.length}}</strong
+    >
+    <button
+      class="round white"
+      [class.liked]="gallery.saved().includes(current())"
+      [attr.aria-label]="t('Favorite','Saved')"
+      (click)="gallery.toggle(current())"
+    >
+      <i-co name="heart" />
+    </button>
+    <button class="round white" aria-label="→" (click)="step(1)">
+      <i-co name="right" />
+    </button>
+  </div>
+</dialog>
