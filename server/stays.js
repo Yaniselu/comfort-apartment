@@ -68,21 +68,38 @@ const limits = {
   contact: 200,
   notes: 1500,
 };
-export function guide(body, partial = false) {
-  if (partial)
-    body = Object.fromEntries(
-      Object.keys(limits).map((k) => [k, String(body[k] ?? "").trim()]),
+const locales = ["ro", "en", "bg", "es", "pt", "sr", "el"];
+// A fixed field is one text or one text per site language.
+function localized(value, max) {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    const out = {};
+    for (const code of locales)
+      if (typeof value[code] === "string" && value[code].trim())
+        out[code] = value[code].trim();
+    check(
+      (out.ro || out.en) && Object.values(out).every((v) => v.length <= max),
     );
+    return out;
+  }
+  return String(value ?? "").trim();
+}
+export function guide(body, partial = false) {
+  if (partial) {
+    const out = Object.fromEntries(
+      Object.entries(limits).map(([k, max]) => [k, localized(body[k], max)]),
+    );
+    check(out.address);
+    return out;
+  }
   check(Object.keys(body).length === Object.keys(limits).length);
   for (const [name, max] of Object.entries(limits)) {
     const value = body[name];
     check(
       typeof value === "string" &&
         value.length <= max &&
-        (name === "notes" || partial || value.trim().length),
+        (name === "notes" || value.trim().length),
     );
   }
-  if (partial) check(body.address.length);
   return body;
 }
 

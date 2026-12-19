@@ -134,3 +134,14 @@ test("fixed apartment guide, guest labels and blocking codes", async () => {
   assert.ok(await call("unlock", { code }));
   assert.equal(data.bytes.includes("demo-wifi"), false);
 });
+test("fixed guide accepts one text per language", async () => {
+  const { guide } = await import("../server/stays.js");
+  const g = guide(
+    { address: "Str. X 1", door: "🔑1234", entry: { ro: "Sună", en: "Call", xx: "?" } },
+    true,
+  );
+  assert.deepEqual(g.entry, { ro: "Sună", en: "Call" });
+  assert.equal(g.door, "🔑1234");
+  assert.equal(g.heat, "");
+  assert.throws(() => guide({ address: "" }, true));
+});

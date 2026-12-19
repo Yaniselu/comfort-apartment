@@ -1,21 +1,49 @@
 @if(guest();as g){
-<section class="section-title">
-  <h1>{{t('Ghidul sejurului','Your stay')}}</h1>
-  <button class="btn dark" (click)="lock()">
+<section class="guide-hero">
+  <div class="guide-hero-copy">
+    <span class="eyebrow"><i-co name="key" [s]="16" />{{t('Bine ai venit!','Welcome!')}}</span>
+    <h1>{{t('Ghidul sejurului','Your stay')}}</h1>
+    <p>
+      {{t('Acces până la','Access until')}} {{fmt(g.expires,ui.lang())}} · {{t('ora
+      României','Romanian time')}}
+    </p>
+  </div>
+  <div class="countdown" [style.--share]="share(g)">
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="60" r="52" class="track" />
+      <circle cx="60" cy="60" r="52" class="fill" pathLength="1" />
+    </svg>
+    <span><strong>{{left(g)}}</strong><small>{{t('rămas','left')}}</small></span>
+  </div>
+  <button class="btn white lock-btn" (click)="lock()">
     <i-co name="lock" [s]="16" />{{t('Închide','Lock')}}
   </button>
+  <i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i>
 </section>
-<p>
-  {{t('Acces până la','Access until')}} {{fmt(g.expires,ui.lang())}} · {{t('ora
-  României','Romanian time')}}
-</p>
-<div class="info-grid">
-  @for(f of fields;track f[0]){ @if(g.guide[f[0]]){
-  <article class="panel pad guide">
-    <h3><i-co [name]="f[3]" />{{t(f[1],f[2])}}</h3>
-    <p class="preserve">{{g.guide[f[0]]}}</p>
-    @if(f[0]==='address'){<map-links [query]="g.guide.address" />}
-    @if(phone(g.guide[f[0]]);as tel){
+
+<nav class="quick-actions" [attr.aria-label]="t('Acțiuni rapide','Quick actions')">
+  <button class="qa qa-map" (click)="goTo('g-address')"><i-co name="pin" [s]="22" /><span>{{t('Navighează','Navigate')}}</span></button>
+  <button class="qa qa-wifi" (click)="ui.copy(pick(g.guide.wifi))"><i-co name="wifi" [s]="22" /><span>{{t('Parola Wi-Fi','Wi-Fi password')}}</span></button>
+  <button class="qa qa-door" (click)="goTo('g-door')"><i-co name="key" [s]="22" /><span>{{t('Cod de acces','Access code')}}</span></button>
+  @if(phone(pick(g.guide.contact));as tel){
+  <a class="qa qa-call" [href]="'tel:'+tel"><i-co name="phone" [s]="22" /><span>{{t('Sună gazda','Call host')}}</span></a>
+  }
+  <button class="qa qa-sos" (click)="goTo('g-sos')"><i-co name="info" [s]="22" /><span>{{t('Urgențe','Emergencies')}}</span></button>
+</nav>
+
+<div class="info-grid guide-grid">
+  @for(f of fields;track f[0]){ @if(pick(g.guide[f[0]]);as text){
+  <article class="panel pad guide" [attr.data-f]="f[0]" [id]="'g-'+f[0]">
+    <h3><span class="gi"><i-co [name]="f[3]" [s]="20" /></span>{{t(f[1],f[2])}}</h3>
+    <p class="preserve" [class.big]="f[0]==='door'||f[0]==='wifi'||f[0]==='ssid'">{{text}}</p>
+    @if(f[0]==='address'){<map-links [query]="text" />}
+    @if(f[0]==='wifi'||f[0]==='ssid'||f[0]==='door'){<button
+      class="link"
+      (click)="ui.copy(text)"
+    >
+      <i-co name="copy" [s]="17" />{{t('Copiază','Copy')}}</button
+    >}
+    @if(phone(text);as tel){
     <div class="contact-links">
       <a class="btn dark" [href]="'tel:'+tel"
         ><i-co name="phone" [s]="17" />{{t('Sună','Call')}}</a
@@ -34,15 +62,47 @@
       >
     </div>
     }
-    @if(f[0]==='wifi'||f[0]==='ssid'||f[0]==='door'){<button
-      class="link"
-      (click)="ui.copy(g.guide[f[0]])"
-    >
-      <i-co name="copy" [s]="17" />{{t('Copiază','Copy')}}</button
-    >}
   </article>
   } }
 </div>
+
+<section class="sos" id="g-sos">
+  <h2>{{t('Urgențe și farmacii','Emergencies and pharmacies')}}</h2>
+  <div class="sos-grid">
+    <article class="sos-card sos-112">
+      <span class="sos-num">112</span>
+      <p>
+        {{t('Pentru ambulanță, poliție sau pompieri în caz de pericol imediat, sună la 112. Spune adresa exactă și ce s-a întâmplat.','Call 112 for emergency ambulance, police or fire services. State your exact address and what happened.')}}
+      </p>
+      <a href="tel:112" class="btn danger pulse"
+        ><i-co name="phone" [s]="18" />{{t('Sună la 112','Call 112')}}</a
+      >
+    </article>
+    <article class="sos-card sos-pharmacy">
+      <span class="gi"><i-co name="pill" [s]="22" /></span>
+      <h3>{{t('Farmacii în apropiere','Pharmacies nearby')}}</h3>
+      <p>
+        {{t('Vezi pe hartă farmaciile din jurul apartamentului. Verifică programul înainte să pleci.','See the pharmacies around the apartment on the map. Check opening hours before you go.')}}
+      </p>
+      <map-links [query]="'farmacie lângă '+pharmacies(g)" />
+      <a
+        class="link"
+        href="https://www.google.com/maps/search/?api=1&query=farmacie%20deschis%C4%83%20acum%20Craiova"
+        target="_blank"
+        rel="noopener noreferrer"
+        ><i-co name="clock" [s]="17" />{{t('Farmacii deschise acum','Open pharmacies')}}</a
+      >
+    </article>
+    <article class="sos-card sos-hospital">
+      <span class="gi"><i-co name="hospital" [s]="22" /></span>
+      <h3>{{t('Asistență medicală','Medical care')}}</h3>
+      <p>
+        {{t('UPU · Spitalul Clinic Județean de Urgență, Strada Tabaci 1.','Emergency department · County Emergency Hospital, Strada Tabaci 1.')}}
+      </p>
+      <map-links query="UPU Spitalul Clinic Județean de Urgență, Strada Tabaci 1" />
+    </article>
+  </div>
+</section>
 }@else{
 <section class="auth">
   <div class="side-image">

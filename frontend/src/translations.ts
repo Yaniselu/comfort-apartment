@@ -1768,6 +1768,29 @@ const rows: [string, string, string, string, string, string][] = [
     "Procena za grupu od apartmana. Jedna gradska karta po osobi, bez presedanja. Auto za četiri osobe košta oko 6 leja + 2,7 leja/km, najmanje 12 leja. Predlažemo auto ako košta do 3 leja više. Proveri rute i cene u aplikaciji.",
     "Εκτίμηση για την ομάδα από το διαμέρισμα. Ένα αστικό εισιτήριο ανά άτομο, χωρίς μετεπιβίβαση. Αυτοκίνητο για τέσσερις με εκτίμηση 6 λέι + 2,7 λέι/χλμ., ελάχιστο 12 λέι. Προτείνουμε αυτοκίνητο αν κοστίζει έως 3 λέι παραπάνω. Έλεγξε δρομολόγια και τιμές στην εφαρμογή.",
   ],
+  ["Welcome!", "Добре дошъл!", "¡Bienvenido!", "Bem-vindo!", "Dobro došli!", "Καλώς ήρθες!"],
+  ["left", "остават", "restante", "restante", "preostalo", "απομένουν"],
+  ["Quick actions", "Бързи действия", "Acciones rápidas", "Ações rápidas", "Brze radnje", "Γρήγορες ενέργειες"],
+  ["Navigate", "Навигация", "Cómo llegar", "Navegar", "Navigacija", "Πλοήγηση"],
+  ["Call host", "Обади се на домакина", "Llamar al anfitrión", "Ligar ao anfitrião", "Pozovi domaćina", "Κάλεσε τον οικοδεσπότη"],
+  ["Call", "Обади се", "Llamar", "Ligar", "Pozovi", "Κλήση"],
+  [
+    "Emergencies and pharmacies",
+    "Спешни случаи и аптеки",
+    "Emergencias y farmacias",
+    "Emergências e farmácias",
+    "Hitni slučajevi i apoteke",
+    "Επείγοντα και φαρμακεία",
+  ],
+  ["Pharmacies nearby", "Аптеки наблизо", "Farmacias cercanas", "Farmácias perto", "Apoteke u blizini", "Φαρμακεία κοντά"],
+  [
+    "See the pharmacies around the apartment on the map. Check opening hours before you go.",
+    "Виж аптеките около апартамента на картата. Провери работното време, преди да тръгнеш.",
+    "Consulta en el mapa las farmacias cerca del apartamento. Comprueba el horario antes de ir.",
+    "Vê no mapa as farmácias perto do apartamento. Confirma o horário antes de ires.",
+    "Pogledaj apoteke oko apartmana na mapi. Proveri radno vreme pre nego što kreneš.",
+    "Δες στον χάρτη τα φαρμακεία γύρω από το διαμέρισμα. Έλεγξε το ωράριο πριν πας.",
+  ],
 ];
 for (const [key, bg, es, pt, sr, el] of rows)
   dictionary.set(key, { bg, es, pt, sr, el });

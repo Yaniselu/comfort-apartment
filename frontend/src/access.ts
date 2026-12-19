@@ -29,6 +29,9 @@ const fields = [
   ["notes", "Alte informații", "Other information", "info"],
 ] as const;
 type Guide = Record<(typeof fields)[number][0], string>;
+// Fixed details may hold one text per site language.
+type Text = string | Partial<Record<string, string>>;
+type Shown = Record<(typeof fields)[number][0], Text>;
 type Stay = {
   id: string;
   start: string;
@@ -37,8 +40,8 @@ type Stay = {
   blocked?: boolean;
   code?: string;
 };
-type Guest = { guide: Guide; expires: string; remainingSeconds: number };
-type Dashboard = { guide: Guide | null; stays: Stay[]; fixed?: boolean };
+type Guest = { guide: Shown; expires: string; remainingSeconds: number };
+type Dashboard = { guide: Shown | null; stays: Stay[]; fixed?: boolean };
 // datetime-local value in the browser's time zone (the host is in Romania).
 function local(d: Date) {
   const p = (n: number) => String(n).padStart(2, "0");
@@ -112,6 +115,34 @@ export class CheckIn implements OnDestroy {
     const digits = m[0].replace(/\D/g, "");
     return "+40" + digits.replace(/^(40|0)/, "");
   }
+  now = signal(Date.now());
+  private clock = 0;
+  pick(v: Text | undefined): string {
+    if (!v) return "";
+    if (typeof v === "string") return v;
+    return v[this.ui.lang()] || v["en"] || v["ro"] || "";
+  }
+  left(g: Guest) {
+    const ms = Math.max(0, Date.parse(g.expires) - this.now());
+    const d = Math.floor(ms / 86400000),
+      h = Math.floor((ms % 86400000) / 3600000),
+      m = Math.floor((ms % 3600000) / 60000);
+    return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
+  }
+  share(g: Guest) {
+    const total = Date.parse(g.expires) - this.started;
+    const ms = Date.parse(g.expires) - this.now();
+    return Math.max(0.04, Math.min(1, total > 0 ? ms / total : 0));
+  }
+  pharmacies(g: Guest) {
+    return this.pick(g.guide.address);
+  }
+  goTo(id: string) {
+    document
+      .getElementById(id)
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+  private started = Date.now();
   private secret = "";
   private expires = 0;
   private timer = 0;
@@ -138,6 +169,12 @@ export class CheckIn implements OnDestroy {
         this.lock();
         return;
       }
+      if (!refresh) {
+        this.started = Date.now();
+        clearInterval(this.clock);
+        this.clock = window.setInterval(() => this.now.set(Date.now()), 30000);
+      }
+      this.now.set(Date.now());
       this.guest.set(guest);
       clearTimeout(this.timeout);
       clearTimeout(this.timer);
@@ -174,6 +211,7 @@ export class CheckIn implements OnDestroy {
     this.input = "";
     this.show.set(false);
     this.busy.set(false);
+    clearInterval(this.clock);
     clearTimeout(this.timeout);
     clearTimeout(this.timer);
   }
@@ -328,7 +366,7 @@ export class Admin implements OnDestroy {
   beginEdit() {
     this.guide = {
       ...Object.fromEntries(fields.map((f) => [f[0], ""])),
-      ...this.state()?.guide,
+      ...(this.state()?.guide as Guide | null),
     } as Guide;
     this.edit.set(true);
     this.issued.set(null);
