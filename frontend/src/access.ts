@@ -105,6 +105,13 @@ export class CheckIn implements OnDestroy {
   guest = signal<Guest | null>(null);
   busy = signal(false);
   error = signal("");
+  // A Romanian phone number in the text becomes Call and WhatsApp buttons.
+  phone(text: string) {
+    const m = text?.match(/(\+?40|0)[\s.-]?7\d{2}[\s.-]?\d{3}[\s.-]?\d{3}/);
+    if (!m) return "";
+    const digits = m[0].replace(/\D/g, "");
+    return "+40" + digits.replace(/^(40|0)/, "");
+  }
   private secret = "";
   private expires = 0;
   private timer = 0;

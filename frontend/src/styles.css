@@ -3623,3 +3623,19 @@ textarea:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+/* Call and WhatsApp buttons in the guest guide */
+.contact-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.btn.whatsapp {
+  background: #25d366;
+  color: #08331a;
+  gap: 8px;
+}
+.btn.whatsapp:hover {
+  background: #1fbd5a;
+}
