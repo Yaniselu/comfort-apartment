@@ -10,13 +10,13 @@ import { Ui, Icon } from "./shared";
       <div>
         <i-co name="door" /><span
           >{{ t("Check-in de la", "Check-in from")
-          }}<strong>14:00</strong></span
+          }}<strong>15:00</strong></span
         >
       </div>
       <div>
         <i-co name="logout" /><span
           >{{ t("Check-out până la", "Check-out by")
-          }}<strong>12:00</strong></span
+          }}<strong>11:00</strong></span
         >
       </div>
     </div>

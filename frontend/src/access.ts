@@ -197,8 +197,8 @@ export class Admin implements OnDestroy {
   edit = signal(false);
   guide = {} as Guide;
   issued = signal<Issued | null>(null);
-  start = local(at(new Date(), 14));
-  end = local(at(new Date(Date.now() + 86400000), 12));
+  start = local(at(new Date(), 15));
+  end = local(at(new Date(Date.now() + 86400000), 11));
   label = "";
   confirm = signal("");
   nightsOptions = [1, 2, 3, 5, 7];
@@ -210,8 +210,8 @@ export class Admin implements OnDestroy {
     );
   }
   setNights(n: number) {
-    const a = new Date(this.start || local(at(new Date(), 14)));
-    this.end = local(at(new Date(a.getTime() + n * 86400000), 12));
+    const a = new Date(this.start || local(at(new Date(), 15)));
+    this.end = local(at(new Date(a.getTime() + n * 86400000), 11));
   }
   status(s: Stay) {
     if (s.blocked) return "blocked";

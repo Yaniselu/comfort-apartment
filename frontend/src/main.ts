@@ -175,8 +175,8 @@ import { startMotion } from "./motion";
         ><i-co name="key" class="tile" /><span
           ><strong>{{ t("Regulile apartamentului", "House rules") }}</strong
           ><small
-            >{{ t("Check-in de la", "Check-in from") }} 14:00 ·
-            {{ t("Check-out până la", "Check-out by") }} 12:00</small
+            >{{ t("Check-in de la", "Check-in from") }} 15:00 ·
+            {{ t("Check-out până la", "Check-out by") }} 11:00</small
           ></span
         ></a
       >
