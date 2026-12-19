@@ -1,5 +1,5 @@
 import { get, put, BlobPreconditionFailedError } from "@vercel/blob";
-import { AccessError, execute } from "../server/stays.js";
+import { AccessError, execute, guide } from "../server/stays.js";
 
 const filename = "comfort/guide-v1.enc";
 const store = {
@@ -50,6 +50,20 @@ function appKey(value = "") {
     ? Buffer.from(text, "hex")
     : Buffer.from(text, "base64");
 }
+// Apartment details that never change, kept as a secret in Vercel (GUIDE_JSON).
+let fixed;
+function fixedGuide() {
+  if (fixed !== undefined) return fixed;
+  const text = process.env.GUIDE_JSON?.trim();
+  fixed = null;
+  if (text)
+    try {
+      fixed = guide(JSON.parse(text), true);
+    } catch (e) {
+      console.error("GUIDE_JSON is invalid", e?.message);
+    }
+  return fixed;
+}
 const paths = new Set([
   "login",
   "unlock",
@@ -57,6 +71,7 @@ const paths = new Set([
   "admin/guide",
   "admin/issue",
   "admin/revoke",
+  "admin/block",
   "admin/logout",
 ]);
 export default async function handler(req, res) {
@@ -90,6 +105,7 @@ export default async function handler(req, res) {
       store,
       key: appKey(process.env.APP_KEY),
       password: process.env.ADMIN_PASSWORD?.trim(),
+      fixedGuide: fixedGuide(),
     });
     return res.status(200).json(result);
   } catch (e) {

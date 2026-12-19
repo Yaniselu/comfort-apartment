@@ -68,16 +68,21 @@ const limits = {
   contact: 200,
   notes: 1500,
 };
-function guide(body) {
+export function guide(body, partial = false) {
+  if (partial)
+    body = Object.fromEntries(
+      Object.keys(limits).map((k) => [k, String(body[k] ?? "").trim()]),
+    );
   check(Object.keys(body).length === Object.keys(limits).length);
   for (const [name, max] of Object.entries(limits)) {
     const value = body[name];
     check(
       typeof value === "string" &&
         value.length <= max &&
-        (name === "notes" || value.trim().length),
+        (name === "notes" || partial || value.trim().length),
     );
   }
+  if (partial) check(body.address.length);
   return body;
 }
 
@@ -90,6 +95,7 @@ export async function execute({
   store,
   key,
   password,
+  fixedGuide = null,
   now = Date.now(),
 }) {
   // Distinct reasons let the admin page explain a deployment mistake.
@@ -136,9 +142,12 @@ export async function execute({
     // The stored snapshot was written with a different APP_KEY.
     throw new AccessError(503, "app-key-mismatch");
   }
+  // Apartment details set once on the server (GUIDE_JSON) win over the stored copy.
+  if (fixedGuide) data.guide = fixedGuide;
   const save = async () => {
     try {
-      await store.write(encrypt(data, key), snap?.etag);
+      const saved = fixedGuide ? { ...data, guide: null } : data;
+    await store.write(encrypt(saved, key), snap?.etag);
     } catch (e) {
       if (e instanceof AccessError) throw e;
       console.error("guide storage write", e?.name, e?.message);
@@ -163,6 +172,7 @@ export async function execute({
     const stay = data.grants[digest(code)];
     check(
       stay &&
+        !stay.blocked &&
         Date.parse(stay.start) <= now &&
         now < Date.parse(stay.end) &&
         data.guide,
@@ -188,6 +198,7 @@ export async function execute({
       await save();
       return null;
     case "admin/guide":
+      check(!fixedGuide, 409);
       data.guide = guide(body);
       dirty = true;
       break;
@@ -196,6 +207,8 @@ export async function execute({
       const from = localTime(body.start),
         to = localTime(body.end);
       check(from < to && to > now && to <= now + 1095 * 86400000);
+      const label = body.label ?? "";
+      check(typeof label === "string" && label.length <= 80);
       const code = Array.from(
         randomBytes(12),
         (n) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n & 31],
@@ -204,10 +217,14 @@ export async function execute({
         id: randomUUID(),
         start: new Date(from).toISOString(),
         end: new Date(to).toISOString(),
+        label: label.trim(),
+        blocked: false,
       };
+      // Kept only inside the encrypted snapshot so the host can copy it again.
+      stay.code = code.match(/.{4}/g).join("-");
       data.grants[digest(code)] = stay;
       await save();
-      return { stay, code: code.match(/.{4}/g).join("-") };
+      return { stay, code: stay.code };
     }
     case "admin/revoke": {
       check(typeof body.id === "string" && body.id.length === 36);
@@ -219,12 +236,25 @@ export async function execute({
       }
       break;
     }
+    case "admin/block": {
+      check(
+        typeof body.id === "string" &&
+          body.id.length === 36 &&
+          typeof body.blocked === "boolean",
+      );
+      const stay = Object.values(data.grants).find((s) => s.id === body.id);
+      check(stay, 404);
+      stay.blocked = body.blocked;
+      dirty = true;
+      break;
+    }
     default:
       throw new AccessError(404);
   }
   if (dirty) await save();
   return {
     guide: data.guide,
+    fixed: !!fixedGuide,
     stays: Object.values(data.grants).sort((a, b) =>
       a.start.localeCompare(b.start),
     ),

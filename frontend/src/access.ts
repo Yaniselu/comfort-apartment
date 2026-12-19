@@ -29,9 +29,26 @@ const fields = [
   ["notes", "Alte informații", "Other information", "info"],
 ] as const;
 type Guide = Record<(typeof fields)[number][0], string>;
-type Stay = { id: string; start: string; end: string };
+type Stay = {
+  id: string;
+  start: string;
+  end: string;
+  label?: string;
+  blocked?: boolean;
+  code?: string;
+};
 type Guest = { guide: Guide; expires: string; remainingSeconds: number };
-type Dashboard = { guide: Guide | null; stays: Stay[] };
+type Dashboard = { guide: Guide | null; stays: Stay[]; fixed?: boolean };
+// datetime-local value in the browser's time zone (the host is in Romania).
+function local(d: Date) {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function at(day: Date, hour: number) {
+  const d = new Date(day);
+  d.setHours(hour, 0, 0, 0);
+  return d;
+}
 type Issued = { stay: Stay; code: string };
 
 function fmt(time: string, lang = "ro") {
@@ -180,9 +197,50 @@ export class Admin implements OnDestroy {
   edit = signal(false);
   guide = {} as Guide;
   issued = signal<Issued | null>(null);
-  start = "";
-  end = "";
+  start = local(at(new Date(), 14));
+  end = local(at(new Date(Date.now() + 86400000), 12));
+  label = "";
   confirm = signal("");
+  nightsOptions = [1, 2, 3, 5, 7];
+  nights() {
+    const a = new Date(this.start),
+      b = new Date(this.end);
+    return Math.round(
+      (at(b, 0).getTime() - at(a, 0).getTime()) / 86400000,
+    );
+  }
+  setNights(n: number) {
+    const a = new Date(this.start || local(at(new Date(), 14)));
+    this.end = local(at(new Date(a.getTime() + n * 86400000), 12));
+  }
+  status(s: Stay) {
+    if (s.blocked) return "blocked";
+    return Date.parse(s.start) > Date.now() ? "scheduled" : "active";
+  }
+  guestText(s: Stay) {
+    const lang = this.ui.lang();
+    const link = location.origin + "/#/check-in";
+    return this.t(
+      `Bună${s.label ? " " + s.label : ""}! Codul tău de check-in pentru Comfort Apartment este ${s.code}. Introdu-l pe ${link} ca să vezi adresa, accesul și Wi-Fi-ul. Valabil între ${fmt(s.start, "ro")} și ${fmt(s.end, "ro")}.`,
+      `Hi${s.label ? " " + s.label : ""}! Your Comfort Apartment check-in code is ${s.code}. Enter it at ${link} to see the address, entry steps and Wi-Fi. Valid from ${fmt(s.start, lang)} to ${fmt(s.end, lang)}.`,
+    );
+  }
+  block(stay: Stay, blocked: boolean) {
+    const id = this.generation;
+    this.perform(async () => {
+      const dashboard = await this.api<Dashboard>("block", {
+        id: stay.id,
+        blocked,
+      });
+      if (id !== this.generation) return;
+      this.state.set(dashboard);
+      this.ui.notify(
+        blocked
+          ? this.t("Cod blocat", "Code blocked")
+          : this.t("Cod activat", "Code activated"),
+      );
+    });
+  }
   async perform(action: () => Promise<void>) {
     if (this.busy()) return;
     this.busy.set(true);
@@ -254,7 +312,7 @@ export class Admin implements OnDestroy {
       if (id !== this.generation) return;
       this.state.set(state);
       this.beginEdit();
-      this.edit.set(!state.guide);
+      this.edit.set(!state.guide && !state.fixed);
     });
   }
   api<T>(path: string, data: unknown = {}) {
@@ -285,10 +343,20 @@ export class Admin implements OnDestroy {
       const result = await this.api<Issued>("issue", {
         start: this.start,
         end: this.end,
+        label: this.label.trim(),
       });
       if (id !== this.generation) return;
       this.issued.set(result);
-      this.state.update((s) => s && { ...s, stays: [result.stay, ...s.stays] });
+      this.label = "";
+      this.state.update(
+        (s) =>
+          s && {
+            ...s,
+            stays: [...s.stays, result.stay].sort((a, b) =>
+              a.start.localeCompare(b.start),
+            ),
+          },
+      );
     });
   }
   revoke(stay: Stay) {

@@ -1,7 +1,7 @@
 <div class="admin">
   @if(state();as data){
   <div class="section-title">
-    <h1>{{t('Administrare','Admin')}}</h1>
+    <h1>{{t('Coduri de check-in','Check-in codes')}}</h1>
     <button class="btn white" (click)="logout()">
       <i-co name="logout" [s]="17" />{{t('Ieșire','Log out')}}
     </button>
@@ -10,9 +10,9 @@
   <p role="alert">{{message()}}</p>
   } @if(edit()){
   <form (ngSubmit)="save()" class="panel pad" autocomplete="off">
-    <h2>{{t('Ghidul privat al apartamentului','Private apartment guide')}}</h2>
+    <h2>{{t('Datele apartamentului','Apartment details')}}</h2>
     <p>
-      {{t('Aceste detalii vor fi accesibile tuturor oaspeților cu un cod valabil. În primul câmp scrie doar strada, numărul și orașul pentru navigație. Nu include coduri sau numărul apartamentului în adresă.','Anyone with a valid code can read this guide. Enter only street, number and city for navigation. Keep codes and the flat number out of the address.')}}
+      {{t('Le completezi o singură dată. Oaspeții le văd doar cu un cod valabil.','Fill these in once. Guests only see them with a valid code.')}}
     </p>
     <div class="info-grid">
       @for(f of fields;track f[0]){
@@ -30,93 +30,115 @@
       }
     </div>
     <div class="pair">
-      <button class="btn dark" [disabled]="busy()">{{t('Salvează ghidul','Save guide')}}</button>
-      @if(data.guide){<button
-        class="btn white"
-        type="button"
-        (click)="edit.set(false)"
-      >
+      <button class="btn dark" [disabled]="busy()">{{t('Salvează','Save')}}</button>
+      @if(data.guide){<button class="btn white" type="button" (click)="edit.set(false)">
         {{t('Renunță','Cancel')}}</button
       >}
     </div>
   </form>
   }@else{
-  <div class="info-grid">
-    <form (ngSubmit)="issue()" class="panel pad">
-      <h2>{{t('Cod nou','New code')}}</h2>
-      <p>
-        {{t('Alege perioada de acces în ora României. Codul expiră la ora de plecare.','Use Romanian time. The code expires at check-out.')}}
-      </p>
+  <div class="admin-grid">
+    <form (ngSubmit)="issue()" class="panel pad issue" autocomplete="off">
+      <h2><i-co name="key" [s]="20" />{{t('Cod nou pentru un oaspete','New guest code')}}</h2>
       <label
-        >{{t('Început','Start')}}<input
-          type="datetime-local"
-          [(ngModel)]="start"
-          required
-          name="start"
+        >{{t('Nume oaspete sau rezervare (opțional)','Guest or booking name (optional)')}}
+        <input name="label" [(ngModel)]="label" maxlength="80" placeholder="ex. Maria · Booking 4821"
       /></label>
-      <label
-        >{{t('Sfârșit','End')}}<input
-          type="datetime-local"
-          [(ngModel)]="end"
-          required
-          name="end"
-          [min]="start"
-      /></label>
-      <button
-        class="btn dark wide"
-        [disabled]="busy()||!start||!end||start>=end"
-      >
-        <i-co name="key" />{{t('Generează cod','Create code')}}
+      <div class="two">
+        <label
+          >{{t('Check-in','Check-in')}}<input
+            type="datetime-local"
+            [(ngModel)]="start"
+            required
+            name="start"
+        /></label>
+        <label
+          >{{t('Check-out','Check-out')}}<input
+            type="datetime-local"
+            [(ngModel)]="end"
+            required
+            name="end"
+            [min]="start"
+        /></label>
+      </div>
+      <div class="nights">
+        <span>{{t('Nopți:','Nights:')}}</span>
+        @for(n of nightsOptions;track n){
+        <button type="button" class="btn" [class.dark]="nights()===n" (click)="setNights(n)">{{n}}</button>
+        }
+      </div>
+      <button class="btn dark wide" [disabled]="busy()||!start||!end||start>=end">
+        <i-co name="key" />{{t('Generează codul','Create code')}}
       </button>
       @if(issued();as result){
-      <section class="quote" aria-live="polite">
+      <section class="quote issued" aria-live="polite">
+        <small>{{t('Cod nou','New code')}}{{result.stay.label?' · '+result.stay.label:''}}</small>
         <strong class="new-code">{{result.code}}</strong>
-        <small
-          >{{t('Copiază codul acum. Este afișat o singură dată. Trimite-l doar oaspetelui prin canalul de rezervare.','Copy the code now. It appears only once. Send it only to the guest via the booking channel.')}}</small
-        >
         <div class="pair">
-          <button
-            type="button"
-            class="btn white"
-            (click)="ui.copy(result.code)"
-          >
-            {{t('Copiază','Copy')}}</button
-          ><button type="button" class="btn white" (click)="issued.set(null)">
-            {{t('Ascunde','Hide')}}
+          <button type="button" class="btn dark" (click)="ui.copy(guestText(result.stay))">
+            <i-co name="copy" [s]="17" />{{t('Copiază mesajul','Copy message')}}
           </button>
+          <button type="button" class="btn white" (click)="ui.copy(result.code)">{{t('Doar codul','Code only')}}</button>
         </div>
       </section>
       }
     </form>
-    <section class="panel pad">
-      <h2>{{t('Perioade de acces','Access periods')}}</h2>
+
+    <section class="panel pad codes">
+      <h2>{{t('Codurile tale','Your codes')}} <span class="count">{{data.stays.length}}</span></h2>
       @for(s of data.stays;track s.id){
-      <article class="stay">
-        <strong>{{fmt(s.start,ui.lang())}} → {{fmt(s.end,ui.lang())}}</strong>
-        <small>Ref. {{s.id.slice(0,8)}}</small>
-        @if(confirm()!==s.id){<button
-          class="link red"
-          (click)="confirm.set(s.id)"
-        >
-          <i-co name="trash" [s]="16" /> {{t('Revocă','Revoke')}}</button
-        >} @else{
-        <div class="pair">
-          <button class="btn danger" (click)="revoke(s)" [disabled]="busy()">
-            {{t('Confirm revocarea','Confirm revocation')}}</button
-          ><button class="btn white" (click)="confirm.set('')">{{t('Renunță','Cancel')}}</button>
+      <article class="stay" [class.off]="s.blocked">
+        <div class="stay-head">
+          <strong>{{s.label||t('Oaspete','Guest')}}</strong>
+          <span class="state" [attr.data-state]="status(s)">{{
+            status(s)==='blocked'?t('Blocat','Blocked'):status(s)==='scheduled'?t('Programat','Scheduled'):t('Activ','Active')
+          }}</span>
         </div>
-        }
+        <small>{{fmt(s.start,ui.lang())}} → {{fmt(s.end,ui.lang())}}</small>
+        @if(s.code){<code class="code-line">{{s.code}}</code>}
+        <div class="stay-actions">
+          @if(s.code){
+          <button class="btn white" (click)="ui.copy(guestText(s))"><i-co name="copy" [s]="16" />{{t('Mesaj','Message')}}</button>
+          }
+          @if(s.blocked){
+          <button class="btn dark" (click)="block(s,false)" [disabled]="busy()"><i-co name="check" [s]="16" />{{t('Activează','Activate')}}</button>
+          }@else{
+          <button class="btn white" (click)="block(s,true)" [disabled]="busy()"><i-co name="lock" [s]="16" />{{t('Blochează','Block')}}</button>
+          }
+          @if(confirm()!==s.id){
+          <button class="link red" (click)="confirm.set(s.id)"><i-co name="trash" [s]="16" />{{t('Șterge','Delete')}}</button>
+          }@else{
+          <button class="btn danger" (click)="revoke(s)" [disabled]="busy()">{{t('Sigur ștergi?','Delete for sure?')}}</button>
+          <button class="btn white" (click)="confirm.set('')">{{t('Nu','No')}}</button>
+          }
+        </div>
       </article>
       }@empty{
-      <p>{{t('Nu ai coduri active sau programate.','No active or scheduled codes.')}}</p>
+      <p class="empty">{{t('Nu ai coduri active sau programate. Generează unul în stânga.','No active or scheduled codes. Create one on the left.')}}</p>
       }
-      <hr />
-      <button class="btn white" (click)="beginEdit()">
-        {{t('Editează ghidul privat','Edit private guide')}}
-      </button>
     </section>
   </div>
-  } }@else{
+
+  <section class="panel pad apt-data">
+    <h2><i-co name="house" [s]="20" />{{t('Datele apartamentului','Apartment details')}}</h2>
+    @if(data.fixed){
+    <p>{{t('Sunt setate permanent pe server. Oaspeții le văd după ce introduc codul.','Set permanently on the server. Guests see them after entering their code.')}}</p>
+    }@else if(!data.guide){
+    <p>{{t('Nu sunt completate încă. Oaspeții nu pot vedea nimic până nu le completezi.','Not filled in yet. Guests cannot see anything until you do.')}}</p>
+    }
+    @if(data.guide;as g){
+    <div class="apt-fields">
+      @for(f of fields;track f[0]){ @if(g[f[0]]){
+      <span><i-co [name]="f[3]" [s]="16" />{{t(f[1],f[2])}}</span>
+      } }
+    </div>
+    }
+    @if(!data.fixed){
+    <button class="btn white" (click)="beginEdit()">{{t('Editează datele','Edit details')}}</button>
+    }
+  </section>
+  }
+  }@else{
   <form class="panel pad login" (ngSubmit)="login()">
     <i-co name="shield" class="tile" [s]="26" />
     <h1>{{t('Administrare','Admin')}}</h1>

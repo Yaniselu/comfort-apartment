@@ -101,3 +101,36 @@ test("reject cross-site requests, large payloads and APIs without server secrets
   request.headers["content-length"] = "25";
   assert.equal(await api(request, res), 503);
 });
+test("fixed apartment guide, guest labels and blocking codes", async () => {
+  let data;
+  const store = {
+    read: async () => data,
+    write: async (bytes, etag) => {
+      data = { bytes, etag: (etag || 0) + 1 };
+    },
+  };
+  const password = "short12";
+  const key = randomBytes(32);
+  const fixedGuide = { ...sample, notes: "" };
+  const call = (route, body = {}, bearer) =>
+    execute({ route, body, bearer, store, key, password, fixedGuide, now });
+  const auth =
+    "Bearer " + (await call("login", { username: " Admin ", password })).token;
+  const dash = await call("admin/dashboard", {}, auth);
+  assert.equal(dash.fixed, true);
+  await assert.rejects(call("admin/guide", sample, auth), { status: 409 });
+  const { stay, code } = await call(
+    "admin/issue",
+    { start: "2026-03-26T14:00", end: "2026-03-28T12:00", label: "Maria" },
+    auth,
+  );
+  assert.equal(stay.label, "Maria");
+  assert.equal(stay.code, code);
+  assert.equal((await call("unlock", { code })).guide.wifi, "demo-wifi");
+  const blocked = await call("admin/block", { id: stay.id, blocked: true }, auth);
+  assert.equal(blocked.stays[0].blocked, true);
+  await assert.rejects(call("unlock", { code }), { status: 401 });
+  await call("admin/block", { id: stay.id, blocked: false }, auth);
+  assert.ok(await call("unlock", { code }));
+  assert.equal(data.bytes.includes("demo-wifi"), false);
+});
