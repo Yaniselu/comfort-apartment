@@ -24,7 +24,7 @@ final class Security extends OncePerRequestFilter {
     private Instant expires = Instant.MIN;
 
     Security(@Value("${ADMIN_PASSWORD}") String password, Clock clock) {
-        if (password.length()<24 || password.length()>128) throw new IllegalStateException("Set a random ADMIN_PASSWORD (24-128 chars)");
+        if (password.length()<7 || password.length()>128) throw new IllegalStateException("Set ADMIN_PASSWORD (7-128 chars)");
         passwordHash = Vault.digest(password).getBytes(UTF_8);
         this.clock = clock;
     }

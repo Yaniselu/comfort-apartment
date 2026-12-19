@@ -96,7 +96,7 @@ export async function execute({
   if (key.length !== 32) throw new AccessError(503, "app-key");
   if (
     typeof password !== "string" ||
-    password.length < 24 ||
+    password.length < 7 ||
     password.length > 128
   )
     throw new AccessError(503, "admin-password");

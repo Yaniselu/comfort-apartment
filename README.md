@@ -61,7 +61,7 @@ Folosește o singură instanță. Rulează JAR-ul cu un utilizator dedicat, în 
 | Variabilă | Rol |
 |---|---|
 | `APP_KEY` | 32 de octeți aleatorii în Base64, de exemplu din `openssl rand -base64 32`. Păstrează cheia separat de backup. |
-| `ADMIN_PASSWORD` | Parolă aleatorie unică, 24–128 de caractere, de exemplu din `openssl rand -hex 24`. Schimbarea necesită repornire. |
+| `ADMIN_PASSWORD` | Parolă unică, 7–128 caractere (recomandat una aleatorie lungă), de exemplu din `openssl rand -hex 24`. Schimbarea necesită repornire. |
 | `DATA_DIR` | Volum persistent privat pentru `guide.enc`, implicit `data`. Sistemul de fișiere trebuie să accepte redenumire atomică. |
 | `PUBLIC_OPERATOR` | Identitatea legală publică, sediul și datele de contact profesionale, identificatorii aplicabili și informațiile suplimentare de confidențialitate. Se afișează public la `/#/legal`. Nu introduce informații de acces. |
 | `BIND_ADDRESS`, `PORT` | Implicit `127.0.0.1` și `3000`. Expune doar proxy-ul către internet. |

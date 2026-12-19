@@ -214,8 +214,8 @@ export class Admin implements OnDestroy {
                   )
                 : e === "admin-password"
                   ? this.t(
-                      "Serverul nu are ADMIN_PASSWORD valid. În Vercel parola trebuie să aibă 24–128 de caractere; după modificare fă Redeploy.",
-                      "The server has no valid ADMIN_PASSWORD. In Vercel it must be 24–128 characters; redeploy after changing it.",
+                      "Serverul nu are ADMIN_PASSWORD valid. În Vercel parola trebuie să aibă 7–128 caractere; după modificare fă Redeploy.",
+                      "The server has no valid ADMIN_PASSWORD. In Vercel it must be 7–128 characters; redeploy after changing it.",
                     )
                   : e === "app-key"
                     ? this.t(
