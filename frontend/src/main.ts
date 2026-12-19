@@ -56,6 +56,17 @@ import { startMotion } from "./motion";
             {{ ui.lang().toUpperCase() }}<i-co name="down" [s]="15" />
           </button>
           <button
+            class="round white theme-toggle"
+            [attr.aria-label]="
+              ui.theme() === 'dark'
+                ? t('Mod luminos', 'Light mode')
+                : t('Mod întunecat', 'Dark mode')
+            "
+            (click)="ui.toggleTheme()"
+          >
+            <i-co [name]="ui.theme() === 'dark' ? 'sun' : 'moon'" [s]="20" />
+          </button>
+          <button
             class="round white"
             [class.unread]="unread()"
             [attr.aria-label]="t('Notificări', 'Notifications')"

@@ -38,6 +38,7 @@ import {
   LucideWifi,
   LucideCarFront,
   LucideMoon,
+  LucideSun,
   LucideLockKeyhole,
   LucideUtensils,
   LucideBath,
@@ -105,6 +106,7 @@ export const icons = {
   wifi: LucideWifi,
   car: LucideCarFront,
   moon: LucideMoon,
+  sun: LucideSun,
   lock: LucideLockKeyhole,
   food: LucideUtensils,
   bath: LucideBath,
@@ -165,7 +167,13 @@ export const languages = [
 ] as const;
 type Locale = (typeof languages)[number]["code"];
 const prefKey = "comfort.preferences.v1";
-function readPolicy(): { until: number; save: boolean; locale: Locale } | null {
+type Theme = "light" | "dark";
+function readPolicy(): {
+  until: number;
+  save: boolean;
+  locale: Locale;
+  theme?: Theme;
+} | null {
   try {
     const data = JSON.parse(localStorage.getItem(prefKey) || "null");
     if (
@@ -181,6 +189,10 @@ function readPolicy(): { until: number; save: boolean; locale: Locale } | null {
           data.save && languages.some((l) => l.code === data.locale)
             ? data.locale
             : "ro",
+        theme:
+          data.save && (data.theme === "light" || data.theme === "dark")
+            ? data.theme
+            : undefined,
       };
     localStorage.removeItem(prefKey);
   } catch {
@@ -196,11 +208,35 @@ export class Ui {
   notice = signal(!this.policy);
   private messages = signal<typeof dictionary | undefined>(undefined);
   requested = signal(false);
+  // Follows the device until the visitor picks a theme.
+  theme = signal<Theme>(
+    this.policy?.theme ??
+      (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"),
+  );
+  private picked = !!this.policy?.theme;
+  toggleTheme() {
+    this.picked = true;
+    this.theme.update((t) => (t === "dark" ? "light" : "dark"));
+    if (this.policy?.save) this.persist();
+  }
   preferences() {
     this.requested.set(true);
     this.notice.set(true);
   }
   constructor() {
+    effect(() => {
+      const theme = this.theme();
+      document.documentElement.dataset["theme"] = theme;
+      document
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute("content", theme === "dark" ? "#111214" : "#ffffff");
+    });
+    matchMedia("(prefers-color-scheme: dark)").addEventListener(
+      "change",
+      (e) => {
+        if (!this.picked) this.theme.set(e.matches ? "dark" : "light");
+      },
+    );
     effect(() => {
       const locale = this.lang();
       document.documentElement.lang = locale === "sr" ? "sr-Latn" : locale;
@@ -233,7 +269,12 @@ export class Ui {
         JSON.stringify({
           until,
           save,
-          ...(save ? { locale: this.lang() } : {}),
+          ...(save
+            ? {
+                locale: this.lang(),
+                ...(this.picked ? { theme: this.theme() } : {}),
+              }
+            : {}),
         }),
       );
     } catch {
