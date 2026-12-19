@@ -21,7 +21,12 @@ import {
   LucideMap,
   LucideInfo,
   LucideBedDouble,
-  LucideHeart,
+  LucideTv,
+  LucideRefrigerator,
+  LucideCoffee,
+  LucideLanguages,
+  LucideShirt,
+  LucideBusFront,
   LucideMapPin,
   LucideChevronDown,
   LucideChevronLeft,
@@ -83,7 +88,12 @@ export const icons = {
   map: LucideMap,
   info: LucideInfo,
   bed: LucideBedDouble,
-  heart: LucideHeart,
+  tv: LucideTv,
+  fridge: LucideRefrigerator,
+  coffee: LucideCoffee,
+  language: LucideLanguages,
+  shirt: LucideShirt,
+  bus: LucideBusFront,
   pin: LucideMapPin,
   down: LucideChevronDown,
   left: LucideChevronLeft,
@@ -257,27 +267,74 @@ export class Ui {
 }
 @Component({
   selector: "map-links",
-  imports: [Icon],
   template: ` <a
-      class="btn dark"
-      [href]="'https://www.google.com/maps/search/?api=1&query=' + encoded()"
+      class="btn brand-map"
+      [href]="google()"
       target="_blank"
       rel="noopener noreferrer"
-      ><i-co name="pin" [s]="18" />Google Maps</a
     >
+      <svg viewBox="0 0 24 28" width="21" height="23" aria-hidden="true">
+        <path
+          fill="#34a853"
+          d="M12 27c-2-7-10-10-10-17a10 10 0 0 1 20 0c0 7-8 10-10 17Z"
+        />
+        <path fill="#fbbc04" d="M3.3 5.1A10 10 0 0 0 5 17.4L12 10Z" />
+        <path fill="#4285f4" d="M3.3 5.1A10 10 0 0 1 12 0l6.3 2.2-6.3 8Z" />
+        <path fill="#ea4335" d="M10 0.2a10 10 0 0 1 9.3 3L12 11 6.5 5.2Z" />
+        <circle cx="12" cy="10" r="3.7" fill="white" /></svg
+      >Google Maps
+    </a>
     <a
-      class="btn white"
-      [href]="'https://www.waze.com/ul?q=' + encoded() + '&navigate=yes'"
+      class="btn brand-waze"
+      [href]="waze()"
       target="_blank"
       rel="noopener noreferrer"
-      ><i-co name="nav" [s]="18" />Waze</a
-    >`,
+    >
+      <svg
+        width="24"
+        height="24"
+        viewBox="0 0 28 28"
+        aria-hidden="true"
+        fill="#15242c"
+      >
+        <path
+          d="M2 17c3 0 4-2 4-5a10 10 0 1 1 10 10H9q-5 0-7-5Z"
+          fill="white"
+          stroke="#15242c"
+          stroke-width="2"
+          stroke-linejoin="round"
+        />
+        <circle cx="12.5" cy="10.5" r="1.3" />
+        <circle cx="19.5" cy="10.5" r="1.3" />
+        <circle cx="9" cy="22" r="3.1" />
+        <circle cx="20" cy="22" r="3.1" />
+        <path
+          d="M12 15q4 4 8 0"
+          fill="none"
+          stroke="#15242c"
+          stroke-width="1.7"
+          stroke-linecap="round"
+        />
+      </svg>
+      Waze
+    </a>`,
 })
 export class MapLinks {
   query = input.required<string>();
-  encoded() {
-    return encodeURIComponent(this.query() + ", Craiova, România");
-  }
+  point = input<string | undefined>();
+  private address = computed(() =>
+    encodeURIComponent(this.query() + ", Craiova, România"),
+  );
+  google = computed(
+    () => "https://www.google.com/maps/search/?api=1&query=" + this.address(),
+  );
+  waze = computed(
+    () =>
+      "https://www.waze.com/ul?" +
+      (this.point()
+        ? "ll=" + this.point() + "&navigate=yes"
+        : "q=" + this.address()),
+  );
 }
 
 export const booking =

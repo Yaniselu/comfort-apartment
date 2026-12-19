@@ -1,142 +1,105 @@
-<section #stage class="stage" [class.walking]="inTour()" [class.filmed]="video()">
-  <div class="pinned">
-    <div
-      class="hero"
-      [attr.aria-roledescription]="t('carusel','carousel')"
-      (touchstart)="touch=$event.touches[0].clientX; touchY=$event.touches[0].clientY"
-      (touchend)="swipe($event.changedTouches[0].clientX,$event.changedTouches[0].clientY)"
+<section
+  class="hero panorama"
+  [attr.aria-roledescription]="t('carusel','carousel')"
+  aria-label="Comfort Apartment"
+  (touchstart)="touch=$event.touches[0]"
+  (touchcancel)="touch=null"
+  (touchend)="swipe($event.changedTouches[0])"
+  (keydown.arrowleft)="slide(-1)"
+  (keydown.arrowright)="slide(1)"
+>
+  @for(r of rooms;track r.file;let i=$index){
+  <img
+    class="scene"
+    [class.shown]="i===current()"
+    [src]="'/photos/'+r.id+'.jpg'"
+    [style.object-position]="r.focus"
+    [alt]="t(r.ro,r.en)"
+    [attr.aria-hidden]="i!==current()"
+    [attr.fetchpriority]="i===0?'high':'low'"
+  />
+  }
+  <div class="veil"></div>
+  <div class="hero-top">
+    <span class="badge glass"
+      ><i-co name="pin" [s]="17" />1 Mai, Craiova · {{t('≈ 2 km de centru','≈ 2
+      km to the centre')}}</span
     >
-      @for(r of rooms;track r.file;let i=$index){
-      <img
-        class="scene"
-        [class.shown]="i===current()"
-        [src]="'/photos/'+r.id+'.jpg'"
-        [style.object-position]="r.focus"
-        [alt]="t(r.ro,r.en)"
-        [attr.aria-hidden]="i!==current()"
-        [attr.fetchpriority]="i===0?'high':'low'"
-      />
-      } @if(inTour()&&!video()){
-      <img class="scene shown fallback" [src]="'/photos/'+currentPhoto()+'.jpg'" alt="" />
-      }
-      @if(video()){
-      <video
-        #movie
-        muted
-        playsinline
-        preload="auto"
-        src="/tour.mp4"
-        (loadedmetadata)="seek()"
-        (seeked)="seek()"
-        [class.shown]="inTour()"
-        (error)="video.set(false)"
-      ></video>
-      }
-      @defer (when inTour()) { @if(inTour()&&!video()){<ca-depth [ids]="ids" [progress]="progress()" />} }
-      <div class="veil"></div>
-      <div class="hero-top">
-        @if(inTour()){
-        <button class="glass badge" (click)="skip()">
-          {{t('Sari peste tur','Skip tour')}} <i-co name="below" [s]="16" />
-        </button>
-        }@else{
-        <span class="glass badge"
-          ><i-co name="pin" [s]="17" />{{t('≈ 2 km de centru','≈ 2 km to the
-          centre')}}</span
+  </div>
+  <div class="hero-bottom">
+    <div class="hero-copy">
+      <h1>Comfort Apartment</h1>
+      <div class="facts">
+        <span><i-co name="size" />50 m²</span>
+        <span><i-co name="bed" />{{t('1 dormitor','1 bedroom')}}</span>
+        <span><i-co name="bath" />{{t('1 baie','1 bath')}}</span>
+        <span
+          ><i-co name="parking" />{{t('Parcare gratuită','Free parking')}}</span
         >
-        }
-        <div class="hero-actions">
-          <a
-            class="badge glass tour-link"
-            routerLink="/tur"
-            [queryParams]="{camera: rooms[current()].file}"
-          >
-            <i-co name="play" [s]="19" />{{t('Tur 3D','3D tour')}}
-          </a>
-          <button
-            class="round glass love"
-            [attr.aria-label]="saved()?t('Elimină din favorite','Unsave'):t('Salvează imaginea','Save image')"
-            [attr.aria-pressed]="saved()"
-            [class.liked]="saved()"
-            (click)="gallery.toggle(currentPhoto())"
-          >
-            <i-co name="heart" [s]="23" />
-          </button>
-        </div>
       </div>
-      <div class="hero-bottom">
-        <div class="hero-copy">
-          @if(inTour()){
-          <span class="tour-label"
-            >{{t('Turul apartamentului','Apartment tour')}} · {{video()?current()+1:frameIndex()+1}} /
-            {{video()?rooms.length:ids.length}}</span
-          >
-          @for(r of rooms;track r.file){@if(r===rooms[current()]){
-          <h1 class="enter">{{t(r.ro,r.en)}}</h1>
-          }} }@else{
-          <h1>Comfort Apartment</h1>
-          <div class="facts">
-            <span><i-co name="size" />50 m²</span>
-            <span><i-co name="bed" />{{t('1 dormitor','1 bedroom')}}</span>
-            <span><i-co name="bath" />{{t('1 baie','1 bath')}}</span>
-            <span
-              ><i-co name="parking" />{{t('Parcare gratuită','Free
-              parking')}}</span
-            >
-          </div>
-          }
-          <a
-            class="detail-button glass"
-            routerLink="/apartament"
-            [queryParams]="inTour()?{camera:rooms[current()].file}:{}"
-            >{{t('Vezi detalii','View details')}}<i-co
-              class="round"
-              name="next"
-              [s]="21"
-          /></a>
-        </div>
-        <div class="slide-controls">
-          <button
-            class="round glass"
-            [attr.aria-label]="t('Înapoi','Previous')"
-            (click)="slide(-1)"
-          >
-            <i-co name="left" />
-          </button>
-          <div class="dots">
-            @for(r of rooms;track r.file;let i=$index){<button
-              [class.on]="i===current()"
-              [attr.aria-label]="t(r.ro,r.en)"
-              (click)="jump(i)"
-            ></button
-            >}
-          </div>
-          <button
-            class="round glass"
-            [attr.aria-label]="t('Înainte','Next')"
-            (click)="slide(1)"
-          >
-            <i-co name="right" />
-          </button>
-        </div>
-      </div>
-      @if(!inTour()){<button class="scroll-hint" (click)="startTour()">
-        <i-co name="mouse" [s]="18" />{{t('Derulează pentru tur','Scroll for
-        tour')}}</button
-      >} @if(inTour()){
-      <div class="tour-progress" [style.width.%]="progress()*100"></div>
-      }
+      <button
+        type="button"
+        class="slide-open glass"
+        (touchstart)="$event.stopPropagation()"
+        (touchend)="$event.stopPropagation()"
+        [class.held]="held()"
+        (pointerdown)="grab($event)"
+        (pointermove)="move($event)"
+        (pointerup)="release($event)"
+        (pointercancel)="release($event,false)"
+        (lostpointercapture)="release($event,false)"
+        (click)="activate($event)"
+      >
+        <i-co
+          name="next"
+          [s]="23"
+          [style.transform]="'translateX('+shift()+'px)'"
+        />
+        <span [style.opacity]="1-shift()/100"
+          >{{t('Vezi detalii','View details')}}</span
+        >
+      </button>
     </div>
-    <ca-places [featured]="true" />
+    <div class="photo-controls">
+      <span class="room-name" aria-live="polite"
+        >{{t(rooms[current()].ro,rooms[current()].en)}}</span
+      >
+      <div class="slide-controls">
+        <button
+          class="round glass"
+          [attr.aria-label]="t('Înapoi','Previous')"
+          (click)="slide(-1)"
+        >
+          <i-co name="left" />
+        </button>
+        <div class="dots">
+          @for(r of rooms;track r.file;let i=$index){
+          <button
+            [class.on]="i===current()"
+            [attr.aria-pressed]="i===current()"
+            [attr.aria-label]="t(r.ro,r.en)"
+            (click)="current.set(i)"
+          ></button>
+          }
+        </div>
+        <button
+          class="round glass"
+          [attr.aria-label]="t('Înainte','Next')"
+          (click)="slide(1)"
+        >
+          <i-co name="right" />
+        </button>
+      </div>
+    </div>
   </div>
 </section>
+<ca-rules />
+<ca-places [featured]="true" />
 <section class="shortcuts">
   <a class="panel" routerLink="/check-in"
     ><i-co name="key" class="tile" /><span
       ><strong>Check-in</strong
-      ><small
-        >{{t('Deblochează ghidul de acces','Unlock your arrival guide')}}</small
-      ></span
+      ><small>{{t('Ghidul de check-in','Check-in guide')}}</small></span
     ><i-co name="right"
   /></a>
   <a class="panel" routerLink="/info"

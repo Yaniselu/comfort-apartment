@@ -29,15 +29,15 @@ cd ..
 
 JAR-ul include fișierele din `frontend/dist/browser`. În dezvoltare poți rula suplimentar `npm start` în `frontend`. Proxy-ul pentru `/api` folosește portul 3000. Verifică `npm audit` și dependențele Maven înainte de publicare. Testele Java acoperă inclusiv limitele în timp, orarul de vară, revocarea, reluarea după restart, modificarea fișierului criptat, autentificarea, refuzul cererilor cross-site și limitarea cererilor.
 
-## Fotografii și tur cinematic
+## Fotografii și transport
 
 Galeria folosește toate cele 20 de fotografii originale de 1600 × 1200 px, păstrate în `frontend/public/photos`. Miniaturile WebP separate se încarcă la cerere. Verifică întotdeauna metadatele și reflexiile înainte de a adăuga fotografii. Fișierele din `public` și din depozitul Git sunt accesibile altor persoane.
 
-Turul de pe pagina principală și cel de la `/#/tur` parcurg 16 cadre din șase zone. Poți derula în ambele sensuri. Pagina dedicată include și redare, pauză, ecran complet, selecția camerei, săgeți și gesturi.
+Pe pagina principală, imaginile din cele șase zone se schimbă cu săgețile sau prin glisare. Butonul „Vezi detalii” se poate trage, apăsa sau activa din tastatură. Linkurile vechi către tur deschid acum galeria.
 
-În `frontend/src/depth.ts`, WebGL 2 proiectează fiecare fotografie pe o suprafață 3D separată. Grilele de adâncime relativă din `frontend/public/depth` au 240 × 180 de eșantioane de câte un octet și au fost estimate local cu [Depth Anything V2 Small](https://huggingface.co/onnx-community/depth-anything-v2-small). Geometria nu are scară metrică. Tranzițiile între perspective acoperă zonele fără fotografii suprapuse. Pentru a înlocui o fotografie din tur trebuie refăcută și grila asociată. Ordinea cadrelor se află în `frontend/src/photos.ts`. Fără WebGL sau dacă utilizatorul preferă mișcare redusă sunt afișate fotografiile.
+La Locuri utile, distanțele aproximative și punctele de destinație se află în `frontend/src/places.ts`. Costurile orientative din `frontend/src/transport.ts` folosesc un bilet RAT de 4 lei de persoană, fără schimbări. O mașină pentru cel mult patru persoane costă estimativ 6 lei plus 2,7 lei/km, cu minimum 12 lei. Recomandarea favorizează mașina dacă grupul plătește cu cel mult 3 lei în plus. La modificarea tarifelor actualizează și explicațiile din interfață, traducerile și testele.
 
-Opțional, pentru un viitor clip real pe serverul Spring, folosește `bash scripts/tour.sh /cale/absoluta/film-montat.mp4` și recompilează. Pe pagina principală respectă ordinea din `rooms` la montaj. Turul fotografic separat rămâne disponibil.
+Linkurile externe deschid aplicațiile fără a confirma o comandă. Dacă Bolt ignoră parametrii de destinație, vizitatorul poate lipi adresa copiată de buton sau o poate copia separat.
 
 ## Limbi, reguli și confidențialitate
 
@@ -73,4 +73,4 @@ Pornește prin `java -jar backend/target/apartment-1.0.0.jar`. Serverul refuză 
 - Nu accepta de la internet antete de identificare a IP-ului fără un proxy de încredere. Aplicația folosește IP-ul conexiunii directe. Dacă toate cererile vin de la un proxy, limitele de 5 autentificări și 20 de verificări pe minut se împart între vizitatori. Configurează protecția împotriva abuzului și la marginea rețelei.
 - Confirmă distanțele și intervalele estimate pentru transport, programul târgului și locurile utile. Verifică tarifele de transport la operatori. Actualizează `places.ts`, `info.ts` și data sursei în `shared.ts`. Distanța de circa 2 km este o aproximare geografică a zonei, nu un traseu măsurat la intrare.
 - Verifică împreună cu un specialist obligațiile de clasificare și autorizare turistică, informarea consumatorilor, termenii și conformitatea GDPR în funcție de operator și găzduire. Completează identitatea operatorului, destinatarii, transferurile, temeiurile, duratele pentru jurnale și backupuri și modalitatea de exercitare a drepturilor. Testează accesibilitatea și solicită o verificare de securitate înainte de lansare. Textele incluse nu certifică conformitatea.
-- Licențele fotografiilor de oraș și atribuirea autorilor apar la `/#/legal`. Imaginile de oraș sunt derivate din Wikimedia Commons și păstrează licențele indicate. Fonturile și iconițele se încarcă local. Nu sunt incluse servicii de analiză sau publicitate.
+- Licențele fotografiilor de oraș și atribuirea autorilor apar la `/#/legal`. Fotografiile din Wikimedia Commons păstrează licențele indicate. Imaginile ilustrative din Unsplash sunt marcate în listă și în detalii. Fonturile și iconițele se încarcă local. Nu sunt incluse servicii de analiză sau publicitate.

@@ -17,17 +17,6 @@
     </button>
     <div class="section-title">
       <h2>{{t('Galerie','Gallery')}}</h2>
-      <button
-        class="link"
-        [class.liked]="filter()==='saved'"
-        (click)="change(filter()==='saved'?'':'saved')"
-      >
-        <i-co
-          name="heart"
-          [s]="18"
-        />{{filter()==='saved'?t('Toate','All'):t('Favorite','Saved')}}
-        ({{gallery.saved().length}})
-      </button>
     </div>
     <div class="room-filter">
       <button class="btn" [class.dark]="!filter()" (click)="change('')">
@@ -52,10 +41,7 @@
           [alt]="t(p.ro,p.en)"
         />
       </button>
-      }@empty{<small
-        >{{t('Apasă pe inimă pentru a salva imagini în această sesiune.','Tap a
-        heart to save images during this visit.')}}</small
-      >}
+      }
     </div>
   </div>
   <section class="panel pad">
@@ -102,24 +88,18 @@
     </div>
     } @case(2){
     <div class="enter">
-      <ca-rules/>
+      <ca-rules />
       <p>
-        {{t('Folosește codul trimis de gazdă pentru a vedea cum intri în bloc,
-        unde parchezi și cum te conectezi la Wi-Fi.','Use your host’s code for
-        entry instructions, parking and Wi-Fi details.')}}
+        {{t('Pentru modificări de rezervare și mesaje către gazdă folosește
+        conversația din Booking.com.','For booking changes and host messages use
+        your Booking.com conversation.')}}
       </p>
       <a class="link" routerLink="/check-in"
-        ><i-co name="key" />{{t('Introdu codul','Enter code')}}</a
+        ><i-co name="key" />{{t('Ghidul de check-in','Check-in guide')}}</a
       >
     </div>
     } }
     <div class="pair">
-      <a
-        routerLink="/tur"
-        [queryParams]="{camera:current().room}"
-        class="btn white"
-        ><i-co name="play" [s]="18" />{{t("Tur 3D","3D tour")}}</a
-      >
       <a
         class="btn dark"
         [href]="booking"
@@ -131,7 +111,7 @@
     </div>
   </section>
 </section>
-@if(panel()!==2){<ca-rules/>}
+@if(panel()!==2){<ca-rules />}
 <dialog
   #viewer
   class="viewer"
@@ -174,15 +154,6 @@
         >{{position()}} / {{visible().length}}</small
       ></strong
     >
-    <button
-      class="round white"
-      [class.liked]="gallery.saved().includes(current().id)"
-      [attr.aria-label]="t('Favorite','Saved')"
-      [attr.aria-pressed]="gallery.saved().includes(current().id)"
-      (click)="toggle()"
-    >
-      <i-co name="heart" />
-    </button>
     <button
       class="round white"
       [attr.aria-label]="t('Înainte','Next')"

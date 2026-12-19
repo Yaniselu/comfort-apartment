@@ -169,5 +169,3 @@ export const photos: Shot[] = [
     en: "Entrance and shoe cabinet",
   },
 ];
-
-export const route = [1, 5, 6, 11, 12, 3, 4, 8, 7, 9, 10, 2, 13, 15, 14, 20];

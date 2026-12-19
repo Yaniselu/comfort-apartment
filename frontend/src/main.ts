@@ -20,7 +20,7 @@ import { Ui, Icon, tabs, languages } from "./shared";
     <div class="wrap">
       <header>
         <a class="wordmark" routerLink="/" (click)="top('/')">
-          <img src="/mark.svg" width="44" height="44" alt="" />
+          <img src="/mark.svg?v=2" width="44" height="44" alt="" />
           <span
             >Comfort Apartment<small
               >Craiova, {{ t("România", "Romania") }}</small
@@ -172,15 +172,11 @@ import { Ui, Icon, tabs, languages } from "./shared";
       <h2>{{ t("Notificări", "Notifications") }}</h2>
       <a routerLink="/check-in" class="notice" (click)="alerts.close()"
         ><i-co name="key" class="tile" /><span
-          ><strong>{{
-            t("Ai primit codul de acces?", "Got your access code?")
-          }}</strong
-          ><small>{{
-            t(
-              "Deschide ghidul de check-in în perioada sejurului.",
-              "Open the check-in guide during your stay."
-            )
-          }}</small></span
+          ><strong>{{ t("Regulile apartamentului", "House rules") }}</strong
+          ><small
+            >{{ t("Check-in de la", "Check-in from") }} 14:00 ·
+            {{ t("Check-out până la", "Check-out by") }} 12:00</small
+          ></span
         ></a
       >
       <a routerLink="/info" class="notice" (click)="alerts.close()"
@@ -206,12 +202,7 @@ class Root {
   tabs = tabs;
   page = signal("/");
   unread = signal(true);
-  desktop = [
-    tabs[0],
-    tabs[1],
-    { path: "/tur", ro: "Tur 3D", en: "3D tour" },
-    ...tabs.slice(2),
-  ];
+  desktop = tabs;
   languages = languages;
   year = new Date().getFullYear();
   title = computed(() => {
@@ -243,20 +234,12 @@ class Root {
     <div>
       <strong>404</strong>
       <h1>{{ t("Pagina nu a fost găsită", "Page not found") }}</h1>
-      <p>
-        {{
-          t(
-            "Verifică adresa sau începe turul apartamentului.",
-            "Check the address or start the apartment tour."
-          )
-        }}
-      </p>
       <div class="pair">
         <a class="btn dark" routerLink="/"
           ><i-co name="house" [s]="18" />{{ t("Acasă", "Home") }}</a
         >
-        <a class="btn white" routerLink="/tur"
-          ><i-co name="play" [s]="18" />{{ t("Tur 3D", "3D tour") }}</a
+        <a class="btn white" routerLink="/apartament"
+          ><i-co name="images" [s]="18" />{{ t("Galerie", "Gallery") }}</a
         >
       </div>
     </div>
@@ -279,10 +262,7 @@ bootstrapApplication(Root, {
     provideRouter(
       [
         { path: "", component: Home },
-        {
-          path: "tur",
-          loadComponent: () => import("./tour").then((m) => m.Tour),
-        },
+        { path: "tur", redirectTo: "apartament", pathMatch: "full" },
         {
           path: "apartament",
           loadComponent: () => import("./apartment").then((m) => m.Apartment),

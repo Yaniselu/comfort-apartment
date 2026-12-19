@@ -99,14 +99,17 @@ import { RouterLink } from "@angular/router";
         <p>
           {{
             t(
-              "Pentru autobuze și tramvaie consultă traseele RAT Craiova. Dacă sunteți mai mulți, estimați câte mașini vă trebuie în secțiunea Locuri utile.",
-              "Check RAT Craiova for local bus and tram routes. Estimate the number of cars for your group under Places."
+              "În Locuri utile, alege destinația și numărul de pasageri pentru a compara costul autobuzului cu o cursă Uber sau Bolt.",
+              "In Places, choose your destination and number of passengers to compare bus fares with Uber or Bolt."
             )
           }}
         </p>
+        <a class="link" routerLink="/locatii"
+          >{{ t("Estimare cursă", "Ride estimate") }}<i-co name="next" [s]="18"
+        /></a>
         <a
           class="link"
-          href="https://www.rat-craiova.ro/"
+          href="https://rat-craiova.ro/"
           target="_blank"
           rel="noopener noreferrer"
           >RAT Craiova <i-co name="up" [s]="18"
@@ -178,8 +181,8 @@ export class Info {
     <p>
       {{
         t(
-          "Stocarea locală păstrează alegerea pentru 180 de zile. Poți retrage acordul oricând selectând doar opțiunea necesară. Favoritele rămân în memorie până la reîncărcare. Accesul protejat Vercel poate utiliza cookie-uri tehnice.",
-          "Local storage keeps your choice for 180 days. Withdraw consent at any time by choosing essential only. Saved photos stay in memory until reload. Protected Vercel access may use technical cookies."
+          "Stocarea locală păstrează alegerea pentru 180 de zile. Poți retrage acordul oricând selectând doar opțiunea necesară.",
+          "Local storage keeps your choice for 180 days. Withdraw consent at any time by choosing essential only."
         )
       }}
     </p>
@@ -226,6 +229,12 @@ export class Info {
         )
       }}
     </p>
+    <a
+      href="https://unsplash.com/license"
+      target="_blank"
+      rel="noopener noreferrer"
+      >Unsplash · {{ t("Fotografii ilustrative", "Illustrative photos") }}</a
+    >
     <ul>
       @for (f of credits; track f[0]) {
         <li>
@@ -265,6 +274,13 @@ export class Legal {
       .catch(() => {});
   }
   credits = [
+    [
+      "Botanical_Garden_of_Craiova_kz10.jpg",
+      "Grădina Botanică",
+      "Krzysztof Ziarnek, Kenraiz",
+      "by-sa/4.0",
+    ],
+    ["GaraCraiova.jpg", "Gara Craiova", "MSClaudiu", "by-sa/4.0"],
     [
       "Craiova_-_Buzești_Brothers_Street_(28123412063).jpg",
       "Centrul Vechi",
@@ -310,8 +326,8 @@ export class Legal {
     <p>
       {{
         t(
-          "Turul folosește fotografiile gazdei. Adâncimea și mișcarea camerei sunt simulate. Distanțele și costurile de transport sunt estimări.",
-          "The tour uses the host’s photos. Depth and camera movement are simulated. Distances and transport costs are estimates."
+          "Distanțele și costurile de transport sunt estimări.",
+          "Distances and transport costs are estimates."
         )
       }}
     </p>

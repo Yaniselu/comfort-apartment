@@ -10,23 +10,53 @@ import {
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { Ui, Icon, booking, IconName } from "./shared";
 import { rooms, photos } from "./photos";
-import { Gallery } from "./home";
+
 export const facilities: { icon: IconName; ro: string; en: string }[] = [
   {
     icon: "parking",
-    ro: "Parcare privată gratuită",
-    en: "Free private parking",
+    ro: "Parcare privată gratuită la proprietate, fără rezervare",
+    en: "Free private parking on site, no reservation needed",
   },
-  { icon: "wifi", ro: "Wi-Fi gratuit", en: "Free Wi-Fi" },
-  { icon: "food", ro: "Bucătărie privată", en: "Private kitchen" },
+  {
+    icon: "wifi",
+    ro: "Wi-Fi gratuit în tot apartamentul",
+    en: "Free Wi-Fi throughout the apartment",
+  },
+  { icon: "tv", ro: "Smart TV cu ecran plat", en: "Flat-screen Smart TV" },
+  { icon: "heat", ro: "Încălzire prin pardoseală", en: "Underfloor heating" },
+  {
+    icon: "food",
+    ro: "Bucătărie privată cu chicinetă",
+    en: "Private kitchen with kitchenette",
+  },
+  {
+    icon: "fridge",
+    ro: "Frigider, plită și cuptor cu microunde",
+    en: "Fridge, hob and microwave",
+  },
+  {
+    icon: "coffee",
+    ro: "Espressor, veselă și tacâmuri",
+    en: "Coffee machine, dishes and cutlery",
+  },
   { icon: "bed", ro: "1 dormitor · 2 paturi", en: "1 bedroom · 2 beds" },
-  { icon: "bath", ro: "Baie cu duș", en: "Bathroom with shower" },
   { icon: "sofa", ro: "Canapea de colț", en: "Corner sofa" },
-  { icon: "door", ro: "Balcon închis", en: "Enclosed balcony" },
+  {
+    icon: "door",
+    ro: "Balcon închis cu vedere",
+    en: "Enclosed balcony with a view",
+  },
+  { icon: "bath", ro: "Baie cu duș", en: "Bathroom with shower" },
   {
     icon: "check",
     ro: "Prosoape și uscător de păr",
     en: "Towels and hairdryer",
+  },
+  { icon: "shirt", ro: "Fier și masă de călcat", en: "Iron and ironing board" },
+  {
+    icon: "language",
+    ro: "Limbi vorbite de gazdă: română și engleză",
+    en: "Your host speaks Romanian and English",
   },
 ];
 
@@ -37,7 +67,7 @@ export const facilities: { icon: IconName; ro: string; en: string }[] = [
 })
 export class Apartment {
   t = inject(Ui).t;
-  gallery = inject(Gallery);
+
   rooms = rooms;
   booking = booking;
   facilities = facilities;
@@ -47,9 +77,7 @@ export class Apartment {
     inject(ActivatedRoute).snapshot.queryParamMap.get("camera") || "",
   );
   visible = computed(() =>
-    this.filter() === "saved"
-      ? this.photos.filter((p) => this.gallery.saved().includes(p.id))
-      : this.photos.filter((p) => !this.filter() || p.room === this.filter()),
+    this.photos.filter((p) => !this.filter() || p.room === this.filter()),
   );
   current = signal(this.visible()[0] || this.photos[0]);
   panel = signal(0);
@@ -68,17 +96,6 @@ export class Apartment {
     this.current.set(photo);
     this.zoom.set(false);
     this.viewer().nativeElement.showModal();
-  }
-  toggle() {
-    const index = this.position() - 1;
-    this.gallery.toggle(this.current().id);
-    if (this.filter() === "saved") {
-      const list = this.visible();
-      if (!list.length) {
-        this.viewer().nativeElement.close();
-        this.change("");
-      } else this.current.set(list[Math.min(index, list.length - 1)]);
-    }
   }
   step(delta: number) {
     const list = this.visible();
