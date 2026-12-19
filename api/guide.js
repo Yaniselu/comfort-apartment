@@ -43,6 +43,13 @@ function limit(route, ip) {
     counts.set(key, count + 1);
   }
 }
+// Accept the key as Base64 (openssl rand -base64 32) or hex (openssl rand -hex 32).
+function appKey(value = "") {
+  const text = value.trim();
+  return /^[0-9a-f]{64}$/i.test(text)
+    ? Buffer.from(text, "hex")
+    : Buffer.from(text, "base64");
+}
 const paths = new Set([
   "login",
   "unlock",
@@ -68,7 +75,9 @@ export default async function handler(req, res) {
       throw new AccessError(403);
     if (req.headers["content-type"]?.split(";")[0] !== "application/json")
       throw new AccessError(415);
-    if (!(Number(req.headers["content-length"]) <= 32768))
+    // Some proxies forward the body without a Content-Length header.
+    const length = req.headers["content-length"];
+    if (length !== undefined && !(Number(length) <= 32768))
       throw new AccessError(413);
     limit(
       route,
@@ -79,8 +88,8 @@ export default async function handler(req, res) {
       body: req.body,
       bearer: req.headers.authorization,
       store,
-      key: Buffer.from(process.env.APP_KEY || "", "base64"),
-      password: process.env.ADMIN_PASSWORD,
+      key: appKey(process.env.APP_KEY),
+      password: process.env.ADMIN_PASSWORD?.trim(),
     });
     return res.status(200).json(result);
   } catch (e) {
@@ -90,6 +99,10 @@ export default async function handler(req, res) {
         : e instanceof SyntaxError
           ? 400
           : 503;
-    return res.status(status).json({ status });
+    if (!(e instanceof AccessError))
+      console.error("guide api", e?.name, e?.message);
+    return res
+      .status(status)
+      .json(e?.reason ? { status, reason: e.reason } : { status });
   }
 }

@@ -9,9 +9,10 @@ import {
 import { Temporal } from "@js-temporal/polyfill";
 
 export class AccessError extends Error {
-  constructor(status) {
+  constructor(status, reason) {
     super("Request refused");
     this.status = status;
+    this.reason = reason;
   }
 }
 function check(condition, status = 400) {
@@ -91,18 +92,21 @@ export async function execute({
   password,
   now = Date.now(),
 }) {
-  check(
-    key.length === 32 &&
-      typeof password === "string" &&
-      password.length >= 24 &&
-      password.length <= 128,
-    503,
-  );
+  // Distinct reasons let the admin page explain a deployment mistake.
+  if (key.length !== 32) throw new AccessError(503, "app-key");
+  if (
+    typeof password !== "string" ||
+    password.length < 24 ||
+    password.length > 128
+  )
+    throw new AccessError(503, "admin-password");
   check(body && typeof body === "object" && !Array.isArray(body));
   if (route === "login") {
     check(typeof body.password === "string" && body.password.length <= 128);
     check(
-      matches(digest(password), body.password) && body.username === "admin",
+      matches(digest(password), body.password.trim()) &&
+        typeof body.username === "string" &&
+        body.username.trim().toLowerCase() === "admin",
       401,
     );
   } else if (route === "unlock") {
@@ -115,11 +119,32 @@ export async function execute({
       401,
     );
 
-  const snap = await store.read();
-  const data = snap
-    ? decrypt(snap.bytes, key)
-    : { grants: {}, guide: null, session: null };
-  const save = () => store.write(encrypt(data, key), snap?.etag);
+  let snap;
+  try {
+    snap = await store.read();
+  } catch (e) {
+    if (e instanceof AccessError) throw e;
+    console.error("guide storage read", e?.name, e?.message);
+    throw new AccessError(503, "storage");
+  }
+  let data;
+  try {
+    data = snap
+      ? decrypt(snap.bytes, key)
+      : { grants: {}, guide: null, session: null };
+  } catch {
+    // The stored snapshot was written with a different APP_KEY.
+    throw new AccessError(503, "app-key-mismatch");
+  }
+  const save = async () => {
+    try {
+      await store.write(encrypt(data, key), snap?.etag);
+    } catch (e) {
+      if (e instanceof AccessError) throw e;
+      console.error("guide storage write", e?.name, e?.message);
+      throw new AccessError(503, "storage");
+    }
+  };
   let dirty = false;
   for (const [hash, stay] of Object.entries(data.grants)) {
     if (Date.parse(stay.end) <= now) {

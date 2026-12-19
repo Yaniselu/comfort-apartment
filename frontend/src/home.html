@@ -20,6 +20,12 @@
   />
   }
   <div class="veil"></div>
+  <div class="hero-light" aria-hidden="true"></div>
+  <div class="hero-progress" aria-hidden="true">
+    @for(k of [current()];track k){
+    <span (animationend)="slide(1)"></span>
+    }
+  </div>
   <div class="hero-top">
     <span class="badge glass"
       ><i-co name="pin" [s]="17" />1 Mai, Craiova · {{t('≈ 2 km de centru','≈ 2
@@ -28,7 +34,10 @@
   </div>
   <div class="hero-bottom">
     <div class="hero-copy">
-      <h1>Comfort Apartment</h1>
+      <h1 class="split">
+        <span class="w"><span>Comfort</span></span>
+        <span class="w"><span>Apartment</span></span>
+      </h1>
       <div class="facts">
         <span><i-co name="size" />50 m²</span>
         <span><i-co name="bed" />{{t('1 dormitor','1 bedroom')}}</span>
@@ -61,9 +70,14 @@
       </button>
     </div>
     <div class="photo-controls">
-      <span class="room-name" aria-live="polite"
-        >{{t(rooms[current()].ro,rooms[current()].en)}}</span
-      >
+      <span class="room-name" aria-live="polite">
+        @for(k of [current()];track k){
+        <span class="room-swap"
+          ><b>{{(current()+1).toString().padStart(2,'0')}}</b>
+          {{t(rooms[current()].ro,rooms[current()].en)}}</span
+        >
+        }
+      </span>
       <div class="slide-controls">
         <button
           class="round glass"
@@ -92,6 +106,14 @@
       </div>
     </div>
   </div>
+  <button
+    type="button"
+    class="scroll-cue"
+    [attr.aria-label]="t('Derulează în jos','Scroll down')"
+    (click)="down($event)"
+  >
+    <span></span>
+  </button>
 </section>
 <ca-rules />
 <ca-places [featured]="true" />

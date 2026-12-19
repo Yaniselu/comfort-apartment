@@ -63,6 +63,14 @@ export class Home {
       this.router.navigateByUrl("/apartament");
     } else this.shift.set(0);
   }
+  down(e: MouseEvent) {
+    const hero = (e.currentTarget as HTMLElement).closest("section");
+    if (hero)
+      window.scrollTo({
+        top: hero.getBoundingClientRect().bottom + window.scrollY - 70,
+        behavior: "smooth",
+      });
+  }
   activate(e: MouseEvent) {
     if (e.detail === 0 || !this.suppress)
       this.router.navigateByUrl("/apartament");

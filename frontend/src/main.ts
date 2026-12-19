@@ -12,6 +12,7 @@ import {
 import { Home } from "./home";
 import { Places } from "./places";
 import { Ui, Icon, tabs, languages } from "./shared";
+import { startMotion } from "./motion";
 
 @Component({
   selector: "ca-root",
@@ -295,4 +296,4 @@ bootstrapApplication(Root, {
       withInMemoryScrolling({ scrollPositionRestoration: "top" }),
     ),
   ],
-});
+}).then(startMotion);

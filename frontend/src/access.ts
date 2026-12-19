@@ -62,7 +62,14 @@ async function post<T>(
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(10000),
   });
-  if (!res.ok) throw res.status;
+  if (!res.ok) {
+    // A 503 may name a server configuration problem the admin can fix.
+    const reason = await res
+      .json()
+      .then((b: { reason?: string }) => b?.reason)
+      .catch(() => undefined);
+    throw reason || res.status;
+  }
   return path === "admin/logout" ? (undefined as T) : ((await res.json()) as T);
 }
 
@@ -205,7 +212,27 @@ export class Admin implements OnDestroy {
                     "Completează ghidul și verifică numărul de coduri active.",
                     "Complete the guide and check the number of active codes.",
                   )
-                : this.t(
+                : e === "admin-password"
+                  ? this.t(
+                      "Serverul nu are ADMIN_PASSWORD valid. În Vercel parola trebuie să aibă 24–128 de caractere; după modificare fă Redeploy.",
+                      "The server has no valid ADMIN_PASSWORD. In Vercel it must be 24–128 characters; redeploy after changing it.",
+                    )
+                  : e === "app-key"
+                    ? this.t(
+                        "APP_KEY lipsește sau nu are 32 de octeți. Generează-l cu „openssl rand -base64 32”, salvează-l în Vercel și fă Redeploy.",
+                        "APP_KEY is missing or not 32 bytes. Generate it with “openssl rand -base64 32”, save it in Vercel and redeploy.",
+                      )
+                    : e === "app-key-mismatch"
+                      ? this.t(
+                          "Datele salvate au fost criptate cu alt APP_KEY. Pune înapoi cheia veche sau șterge fișierul comfort/guide-v1.enc din Vercel Blob.",
+                          "Stored data was encrypted with another APP_KEY. Restore the old key or delete comfort/guide-v1.enc from Vercel Blob.",
+                        )
+                      : e === "storage"
+                        ? this.t(
+                            "Nu pot accesa Vercel Blob. Verifică dacă spațiul Blob privat este conectat la proiect pentru Production.",
+                            "Cannot reach Vercel Blob. Check that a private Blob store is connected to the project for Production.",
+                          )
+                        : this.t(
                     "Nu am putut finaliza operațiunea. Verifică serverul și încearcă din nou.",
                     "Operation failed. Check the server and try again.",
                   ),
