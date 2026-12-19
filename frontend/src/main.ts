@@ -255,7 +255,7 @@ class Root {
         >
       </div>
     </div>
-    <img src="/photos/8.jpg" alt="" />
+    <img src="/photos/w/8.webp" alt="" />
   </section>`,
 })
 class NotFound {

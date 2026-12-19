@@ -22,6 +22,15 @@ export class Home {
   private max = 0;
   private suppress = false;
   private pointer?: number;
+  private loaded = new Set<number>();
+  // Only the shown photo and its neighbours are downloaded; the rest wait
+  // until the slideshow gets near them, which keeps phones light.
+  near(i: number) {
+    const n = this.rooms.length;
+    const d = Math.abs(i - this.current());
+    if (d <= 1 || d === n - 1) this.loaded.add(i);
+    return this.loaded.has(i);
+  }
   slide(delta: number) {
     this.current.update(
       (i) => (i + delta + this.rooms.length) % this.rooms.length,

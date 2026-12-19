@@ -89,13 +89,28 @@ export function startMotion() {
     { passive: true },
   );
 
-  // Scroll position drives the hero parallax and the compact header.
+  // Scroll position drives the hero parallax and the compact header. The
+  // value lives on the hero element only (never on :root, which would restyle
+  // the whole page every frame) and the parallax is skipped on phones.
+  const rich = matchMedia("(hover: hover) and (pointer: fine) and (min-width: 761px)");
+  let hero: HTMLElement | null = null;
+  let last = -1;
   let queued = false;
+  let top = false;
   const update = () => {
     queued = false;
     const y = window.scrollY;
-    root.style.setProperty("--scroll", String(Math.min(y, 1200)));
-    root.classList.toggle("scrolled", y > 12);
+    if (top !== y > 12) {
+      top = y > 12;
+      root.classList.toggle("scrolled", top);
+    }
+    if (!rich.matches) return;
+    if (!hero || !hero.isConnected) hero = document.querySelector(".hero");
+    if (!hero) return;
+    const v = Math.round(Math.min(y, 1000));
+    if (v === last || (v >= 1000 && last >= 1000)) return;
+    last = v;
+    hero.style.setProperty("--scroll", String(v));
   };
   window.addEventListener(
     "scroll",

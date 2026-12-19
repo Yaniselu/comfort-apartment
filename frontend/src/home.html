@@ -12,7 +12,8 @@
   <img
     class="scene"
     [class.shown]="i===current()"
-    [src]="'/photos/'+r.id+'.jpg'"
+    [attr.src]="near(i)?'/photos/w/'+r.id+'.webp':null"
+    decoding="async"
     [style.object-position]="r.focus"
     [alt]="t(r.ro,r.en)"
     [attr.aria-hidden]="i!==current()"

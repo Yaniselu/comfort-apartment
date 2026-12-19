@@ -6,7 +6,7 @@
       (click)="open(current())"
     >
       <img
-        [src]="'/photos/'+current().id+'.jpg'"
+        [src]="'/photos/w/'+current().id+'.webp'"
         [alt]="t(current().ro,current().en)"
       />
       <span class="badge glass"
@@ -122,7 +122,7 @@
 >
   <div class="zoom-window" [class.zoomed]="zoom()">
     <img
-      [src]="'/photos/'+current().id+'.jpg'"
+      [src]="'/photos/w/'+current().id+'.webp'"
       [alt]="t(current().ro,current().en)"
       (dblclick)="zoom.set(!zoom())"
     />
