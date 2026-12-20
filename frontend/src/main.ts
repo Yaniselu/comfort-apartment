@@ -13,11 +13,12 @@ import {
 import { Home } from "./home";
 import { Places } from "./places";
 import { Ui, Icon, tabs, languages } from "./shared";
+import { Assistant } from "./assistant";
 import { startMotion } from "./motion";
 
 @Component({
   selector: "ca-root",
-  imports: [RouterOutlet, RouterLink, Icon],
+  imports: [RouterOutlet, RouterLink, Icon, Assistant],
   template: `
     <div class="wrap">
       <header>
@@ -123,6 +124,9 @@ import { startMotion } from "./motion";
         </button>
       }
       <main><router-outlet /></main>
+      @if (page() !== "/admin" && !ui.notice()) {
+        <ca-assistant />
+      }
       <footer>
         <div class="foot-top">
           <small>© {{ year }} Comfort Apartment · Craiova</small>
