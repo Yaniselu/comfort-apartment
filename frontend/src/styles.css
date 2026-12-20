@@ -4218,6 +4218,226 @@ html[data-theme="dark"] .sos-num {
   }
 }
 
+/* ───────── Motion, round two: page transitions and small delights ─────────
+   Everything here animates only transform and opacity, plays once and stays
+   off for people who ask for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Pages slide in; header and bottom bar stay put. */
+  header {
+    view-transition-name: site-header;
+  }
+  .phone-nav {
+    view-transition-name: phone-nav;
+  }
+  ::view-transition-old(root) {
+    animation: vt-out 0.2s ease-in both;
+  }
+  ::view-transition-new(root) {
+    animation: vt-in 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  /* Touch ripple on buttons */
+  .has-ripple {
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .ripple {
+    position: absolute;
+    z-index: -1;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.18;
+    pointer-events: none;
+    transform: scale(0);
+    animation: ripple 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+  }
+  .btn:active,
+  .qa:active,
+  .round:active {
+    animation: press 0.32s var(--ease);
+  }
+
+  /* Copy confirmation: the button pops and shows a tick. */
+  .copied {
+    animation: pop-ok 0.5s var(--ease);
+  }
+  button.link.copied:after {
+    content: "✓";
+    margin-left: 6px;
+    display: inline-block;
+    animation: tick 0.45s var(--ease) both;
+  }
+
+  /* Theme switch: the sun or moon spins in. */
+  .theme-toggle i-co {
+    animation: spin-in 0.55s var(--ease) backwards;
+  }
+  .wordmark img {
+    transition: transform 0.5s var(--ease);
+  }
+  @media (hover: hover) {
+    .wordmark:hover img {
+      transform: rotate(-6deg) scale(1.06);
+    }
+  }
+  .wordmark:active img {
+    transform: scale(0.92);
+  }
+
+  /* Check-in guide: icons pop in, key values rise, and the door and Wi-Fi
+     cards get a single light sweep when they appear. */
+  .motion .guide.rv.in .gi {
+    animation: gi-pop 0.7s calc(var(--i, 0) * 80ms + 0.2s) var(--ease) backwards;
+  }
+  .motion .guide.rv.in h3 {
+    animation: title-in 0.6s calc(var(--i, 0) * 80ms + 0.15s) var(--ease) backwards;
+  }
+  .motion .guide.rv.in p,
+  .motion .guide.rv.in .contact-links,
+  .motion .guide.rv.in map-links,
+  .motion .guide.rv.in .link {
+    animation: enter 0.6s calc(var(--i, 0) * 80ms + 0.3s) var(--ease) backwards;
+  }
+  .guide:is([data-f="door"], [data-f="wifi"]) {
+    position: relative;
+    overflow: hidden;
+  }
+  .guide:is([data-f="door"], [data-f="wifi"]):after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 35%, color-mix(in srgb, var(--orange) 16%, transparent) 50%, transparent 65%);
+    transform: translateX(-120%);
+  }
+  .motion .guide.rv.in:is([data-f="door"], [data-f="wifi"]):after {
+    animation: sweep 1.3s 0.7s ease-in-out;
+  }
+  .guide-hero h1 {
+    animation: title-in 0.8s 0.1s var(--ease) backwards;
+  }
+  .guide-hero .eyebrow {
+    animation: drop 0.7s var(--ease) backwards;
+  }
+  .countdown {
+    animation: gi-pop 0.9s 0.25s var(--ease) backwards;
+  }
+  .quick-actions .qa i-co {
+    transition: transform 0.4s var(--ease);
+  }
+  .quick-actions .qa:active i-co {
+    transform: scale(0.85) rotate(-8deg);
+  }
+
+  /* Rules: icons bounce in with their cards. */
+  .motion .rules .times > div.rv.in i-co,
+  .motion .rules li.rv.in i-co {
+    animation: gi-pop 0.65s calc(var(--i, 0) * 80ms + 0.2s) var(--ease) backwards;
+  }
+  .motion .rules .times > div.rv.in strong {
+    animation: title-in 0.7s calc(var(--i, 0) * 80ms + 0.25s) var(--ease) backwards;
+  }
+
+  /* Photos settle into their frames as the card appears. */
+  .motion .city-card.rv.in img,
+  .motion .place.rv.in img {
+    animation: settle 1.1s var(--ease) backwards;
+  }
+
+  /* Panels lift a little on hover, on devices that can hover. */
+  @media (hover: hover) {
+    .panel,
+    .place,
+    .shortcuts > a {
+      transition:
+        transform 0.35s var(--ease),
+        box-shadow 0.35s var(--ease),
+        background-color 0.3s;
+    }
+    .panel.guide:hover,
+    .place:hover,
+    .shortcuts > a:hover {
+      transform: translateY(-3px);
+    }
+  }
+
+  .toast {
+    animation: toast-in 0.45s var(--ease) both;
+  }
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes ripple {
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+@keyframes press {
+  40% {
+    scale: 0.95;
+  }
+}
+@keyframes pop-ok {
+  40% {
+    scale: 1.08;
+  }
+}
+@keyframes tick {
+  from {
+    opacity: 0;
+    transform: scale(0.2) rotate(-30deg);
+  }
+}
+@keyframes spin-in {
+  from {
+    opacity: 0;
+    transform: rotate(-120deg) scale(0.4);
+  }
+}
+@keyframes gi-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-18deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.1) rotate(4deg);
+  }
+}
+@keyframes title-in {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+@keyframes sweep {
+  to {
+    transform: translateX(120%);
+  }
+}
+@keyframes settle {
+  from {
+    transform: scale(1.14);
+  }
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+}
+
 /* ───────── Phones: smooth first, so heavy effects are switched off ───────── */
 @media (max-width: 760px), (pointer: coarse) {
   .glass,

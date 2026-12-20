@@ -5,6 +5,7 @@ import {
   RouterLink,
   RouterOutlet,
   withHashLocation,
+  withViewTransitions,
   withInMemoryScrolling,
   NavigationEnd,
   Router,
@@ -64,7 +65,9 @@ import { startMotion } from "./motion";
             "
             (click)="ui.toggleTheme()"
           >
-            <i-co [name]="ui.theme() === 'dark' ? 'sun' : 'moon'" [s]="20" />
+            @for (k of [ui.theme()]; track k) {
+              <i-co [name]="k === 'dark' ? 'sun' : 'moon'" [s]="20" />
+            }
           </button>
           <button
             class="round white"
@@ -232,9 +235,39 @@ class Root {
       document.title = this.title() + " · Comfort Apartment";
     });
     inject(Router).events.subscribe((e) => {
-      if (e instanceof NavigationEnd)
+      if (e instanceof NavigationEnd) {
         this.page.set(e.urlAfterRedirects.split("?")[0]);
+        this.refresh();
+        void this.check();
+      }
     });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) void this.check();
+    });
+  }
+  // A tab left open for days keeps the old code, which may not understand
+  // newer data. Check for a newer build when the tab comes back and reload
+  // on a safe moment: never on the check-in or admin pages, whose unlocked
+  // state lives only in memory.
+  private build =
+    document.querySelector<HTMLScriptElement>('script[src*="main-"]')?.getAttribute("src") ?? "";
+  private stale = false;
+  private checked = Date.now();
+  private async check() {
+    if (!this.build || this.stale || Date.now() - this.checked < 60_000) return;
+    this.checked = Date.now();
+    try {
+      const html = await (await fetch("/", { cache: "no-store" })).text();
+      const now = html.match(/main-[A-Za-z0-9]+\.js/)?.[0];
+      if (now && !this.build.endsWith(now)) this.stale = true;
+    } catch {
+      return;
+    }
+    this.refresh();
+  }
+  private refresh() {
+    if (!this.stale || ["/check-in", "/admin"].includes(this.page())) return;
+    location.reload();
   }
   top(path: string) {
     if (path === this.page()) window.scrollTo({ top: 0, behavior: "instant" });
@@ -304,6 +337,7 @@ bootstrapApplication(Root, {
         { path: "**", component: NotFound },
       ],
       withHashLocation(),
+      withViewTransitions({ skipInitialTransition: true }),
       withInMemoryScrolling({ scrollPositionRestoration: "top" }),
     ),
   ],

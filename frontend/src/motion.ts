@@ -89,6 +89,41 @@ export function startMotion() {
     { passive: true },
   );
 
+  // A soft ripple from the touch point on buttons, and a small confirmation
+  // when something is copied. Both use only transform and opacity.
+  document.addEventListener(
+    "pointerdown",
+    (e) => {
+      const el = (e.target as Element | null)?.closest?.(".btn, .qa") as
+        | HTMLElement
+        | undefined;
+      if (!el) return;
+      const box = el.getBoundingClientRect();
+      const size = Math.max(box.width, box.height) * 2.2;
+      const dot = document.createElement("span");
+      dot.className = "ripple";
+      dot.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX - box.left - size / 2}px;top:${e.clientY - box.top - size / 2}px`;
+      if (!el.classList.contains("has-ripple")) {
+        if (getComputedStyle(el).position === "static")
+          el.style.position = "relative";
+        el.classList.add("has-ripple");
+      }
+      el.appendChild(dot);
+      dot.addEventListener("animationend", () => dot.remove(), { once: true });
+    },
+    { passive: true },
+  );
+  document.addEventListener("click", (e) => {
+    const el = (e.target as Element | null)?.closest?.(
+      "button.link, .qa-wifi, .copy",
+    ) as HTMLElement | undefined;
+    if (!el) return;
+    el.classList.remove("copied");
+    void el.offsetWidth;
+    el.classList.add("copied");
+    window.setTimeout(() => el.classList.remove("copied"), 1600);
+  });
+
   // Scroll position drives the hero parallax and the compact header. The
   // value lives on the hero element only (never on :root, which would restyle
   // the whole page every frame) and the parallax is skipped on phones.
