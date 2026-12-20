@@ -5,9 +5,12 @@ import {
   signal,
   OnDestroy,
   HostListener,
+  ViewChild,
+  ElementRef,
 } from "@angular/core";
+import { guestMessage, MessageLang } from "./guest-message";
 import { FormsModule } from "@angular/forms";
-import { Ui, Icon, MapLinks, booking } from "./shared";
+import { Ui, Icon, MapLinks, booking, languages } from "./shared";
 
 const fields = [
   ["address", "Adresa pentru navigație", "Address for navigation", "pin"],
@@ -262,12 +265,58 @@ export class Admin implements OnDestroy {
     if (s.blocked) return "blocked";
     return Date.parse(s.start) > Date.now() ? "scheduled" : "active";
   }
-  guestText(s: Stay) {
-    const lang = this.ui.lang();
-    const link = location.origin + "/#/check-in";
-    return this.t(
-      `Bună${s.label ? " " + s.label : ""}! Codul tău de check-in pentru Comfort Apartment este ${s.code}. Introdu-l pe ${link} ca să vezi adresa, accesul și Wi-Fi-ul. Valabil între ${fmt(s.start, "ro")} și ${fmt(s.end, "ro")}.`,
-      `Hi${s.label ? " " + s.label : ""}! Your Comfort Apartment check-in code is ${s.code}. Enter it at ${link} to see the address, entry steps and Wi-Fi. Valid from ${fmt(s.start, lang)} to ${fmt(s.end, lang)}.`,
+  // Guest message: the host picks the guest's language, adjusts the name and
+  // optionally the guest's phone, then sends it on WhatsApp or copies it.
+  @ViewChild("sheet") sheet?: ElementRef<HTMLDialogElement>;
+  langs = languages;
+  share = signal<Stay | null>(null);
+  shareLang = signal<MessageLang | "">("");
+  shareText = signal("");
+  shareName = "";
+  sharePhone = "";
+  openShare(s: Stay) {
+    this.share.set(s);
+    this.shareLang.set("");
+    this.shareText.set("");
+    this.shareName = (s.label ?? "").split(/[·|,(]| - /)[0].trim();
+    this.sharePhone = "";
+    this.sheet?.nativeElement.showModal();
+  }
+  closeShare() {
+    this.sheet?.nativeElement.close();
+  }
+  pickLang(code: MessageLang) {
+    this.shareLang.set(code);
+    this.compose();
+  }
+  compose() {
+    const s = this.share();
+    const lang = this.shareLang();
+    if (!s?.code || !lang) return;
+    this.shareText.set(
+      guestMessage(
+        lang,
+        { code: s.code, start: s.start, end: s.end },
+        this.shareName.trim(),
+        this.hostPhone(),
+        location.origin + "/#/check-in",
+      ),
+    );
+  }
+  hostPhone() {
+    const c = this.state()?.guide?.contact;
+    const text = typeof c === "string" ? c : (c?.["ro"] ?? c?.["en"] ?? "");
+    return text.match(/\+?\d[\d\s().-]{7,}\d/)?.[0].trim() ?? "";
+  }
+  whatsapp() {
+    let digits = this.sharePhone.replace(/\D/g, "");
+    if (digits.startsWith("00")) digits = digits.slice(2);
+    else if (/^0\d{9}$/.test(digits)) digits = "40" + digits.slice(1);
+    return (
+      "https://wa.me/" +
+      digits +
+      "?text=" +
+      encodeURIComponent(this.shareText())
     );
   }
   block(stay: Stay, blocked: boolean) {

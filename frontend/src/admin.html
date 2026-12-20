@@ -75,10 +75,12 @@
         <small>{{t('Cod nou','New code')}}{{result.stay.label?' · '+result.stay.label:''}}</small>
         <strong class="new-code">{{result.code}}</strong>
         <div class="pair">
-          <button type="button" class="btn dark" (click)="ui.copy(guestText(result.stay))">
-            <i-co name="copy" [s]="17" />{{t('Copiază mesajul','Copy message')}}
+          <button type="button" class="btn dark" (click)="openShare({...result.stay, code: result.code})">
+            <i-co name="chat" [s]="17" />{{t('Mesaj pentru oaspete','Guest message')}}
           </button>
-          <button type="button" class="btn white" (click)="ui.copy(result.code)">{{t('Doar codul','Code only')}}</button>
+          <button type="button" class="btn white copy" (click)="ui.copy(result.code)">
+            <i-co name="copy" [s]="17" />{{t('Doar codul','Code only')}}
+          </button>
         </div>
       </section>
       }
@@ -98,7 +100,8 @@
         @if(s.code){<code class="code-line">{{s.code}}</code>}
         <div class="stay-actions">
           @if(s.code){
-          <button class="btn white" (click)="ui.copy(guestText(s))"><i-co name="copy" [s]="16" />{{t('Mesaj','Message')}}</button>
+          <button class="btn white" (click)="openShare(s)"><i-co name="chat" [s]="16" />{{t('Mesaj','Message')}}</button>
+          <button class="btn white copy" (click)="ui.copy(s.code)"><i-co name="copy" [s]="16" />{{t('Cod','Code')}}</button>
           }
           @if(s.blocked){
           <button class="btn dark" (click)="block(s,false)" [disabled]="busy()"><i-co name="check" [s]="16" />{{t('Activează','Activate')}}</button>
@@ -138,6 +141,44 @@
     }
   </section>
   }
+
+  <dialog #sheet class="msg-sheet" (close)="share.set(null)" (click)="$event.target===sheet&&closeShare()">
+    @if(share();as s){
+    <div class="msg-body">
+      <button type="button" class="round white close" (click)="closeShare()" [attr.aria-label]="t('Închide','Close')"><i-co name="x" [s]="18" /></button>
+      <h2><i-co name="chat" [s]="20" />{{t('Mesaj pentru oaspete','Guest message')}}</h2>
+      <p class="msg-step">{{t('În ce limbă trimiți mesajul?','Which language should the message be in?')}}</p>
+      <div class="msg-langs" role="radiogroup">
+        @for(l of langs;track l.code){
+        <button type="button" role="radio" class="msg-lang" [class.on]="shareLang()===l.code" [attr.aria-checked]="shareLang()===l.code" (click)="pickLang(l.code)">
+          <img [src]="'/flags/'+l.flag+'.svg'" alt="" width="22" height="22" />{{l.name}}
+        </button>
+        }
+      </div>
+      @if(shareLang()){
+      <p class="msg-note">{{shareLang()==='en'?t('Mesajul va fi în engleză.','The message will be in English.'):t('Mesajul va fi în limba aleasă, urmat de aceeași variantă în engleză.','The message will be in the chosen language, followed by the same text in English.')}}</p>
+      <div class="two">
+        <label>{{t('Numele oaspetelui','Guest name')}}
+          <input name="share-name" [(ngModel)]="shareName" (ngModelChange)="compose()" maxlength="60" [placeholder]="t('ex. Maria Popescu','e.g. Maria Smith')" />
+        </label>
+        <label>{{t('Telefonul oaspetelui (opțional)','Guest phone (optional)')}}
+          <input name="share-phone" type="tel" inputmode="tel" [(ngModel)]="sharePhone" maxlength="24" placeholder="+40 7xx xxx xxx" />
+        </label>
+      </div>
+      <label>{{t('Previzualizare (o poți modifica)','Preview (you can edit it)')}}
+        <textarea class="msg-preview" name="share-text" rows="12" [ngModel]="shareText()" (ngModelChange)="shareText.set($event)"></textarea>
+      </label>
+      <div class="msg-actions">
+        <a class="btn whatsapp" [href]="whatsapp()" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.3Z"/></svg>{{t('Trimite pe WhatsApp','Send on WhatsApp')}}</a>
+        <button type="button" class="btn dark copy" (click)="ui.copy(shareText())"><i-co name="copy" [s]="17" />{{t('Copiază mesajul','Copy message')}}</button>
+        <button type="button" class="btn white copy" (click)="ui.copy(s.code||'')"><i-co name="key" [s]="17" />{{t('Doar codul','Code only')}}</button>
+      </div>
+      }@else{
+      <button type="button" class="btn white copy msg-code-only" (click)="ui.copy(s.code||'')"><i-co name="key" [s]="17" /><span>{{t('Sau copiază doar codul','Or copy the code only')}}</span><code>{{s.code}}</code></button>
+      }
+    </div>
+    }
+  </dialog>
   }@else{
   <form class="panel pad login" (ngSubmit)="login()">
     <i-co name="shield" class="tile" [s]="26" />
