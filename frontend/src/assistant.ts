@@ -32,13 +32,13 @@ type Part = { text: string; href?: string };
         class="ai-panel"
         role="dialog"
         aria-modal="false"
-        [attr.aria-label]="t('Asistent Comfort', 'Comfort assistant')"
+        [attr.aria-label]="'Velosyntech AI'"
         (keydown.escape)="open.set(false)"
       >
         <header class="ai-head">
           <span class="ai-avatar"><i-co name="sparkles" [s]="20" /></span>
           <div>
-            <strong>{{ t("Asistent Comfort", "Comfort assistant") }}</strong>
+            <strong>Velosyntech AI</strong>
             <small>{{
               t("Despre apartament și Craiova", "About the apartment and Craiova")
             }}</small>
@@ -55,8 +55,8 @@ type Part = { text: string; href?: string };
           <div class="ai-msg assistant">
             {{
               t(
-                "Bună! Sunt asistentul virtual Comfort Apartment. Te pot ajuta cu informații despre apartament, check-in, transport și locuri de vizitat în Craiova.",
-                "Hi! I'm the Comfort Apartment virtual assistant. I can help with the apartment, check-in, getting around and places to visit in Craiova."
+                "Bună! Sunt Velosyntech AI, asistentul virtual Comfort Apartment. Te pot ajuta cu informații despre apartament, check-in, transport și locuri de vizitat în Craiova.",
+                "Hi! I'm Velosyntech AI, the Comfort Apartment virtual assistant. I can help with the apartment, check-in, getting around and places to visit in Craiova."
               )
             }}
           </div>

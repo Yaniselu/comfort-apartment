@@ -129,12 +129,6 @@ export const photos: Shot[] = [
     en: "Entrance with shoe cabinet and plant",
   },
   {
-    id: 43,
-    room: "hall",
-    ro: "Ușa de intrare și dulapul pentru încălțăminte",
-    en: "Front door and shoe cabinet",
-  },
-  {
     id: 34,
     room: "hall",
     ro: "Holul cu oglinzi rotunde",
@@ -145,12 +139,6 @@ export const photos: Shot[] = [
     room: "building",
     ro: "Blocul, în lumina apusului",
     en: "The building at golden hour",
-  },
-  {
-    id: 27,
-    room: "building",
-    ro: "Blocul văzut din stradă",
-    en: "The building from the street",
   },
   {
     id: 26,
