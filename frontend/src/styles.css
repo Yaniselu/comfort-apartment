@@ -4852,18 +4852,11 @@ dialog.msg-sheet {
    Everything here animates only transform and opacity, plays once and stays
    off for people who ask for reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
-  /* Pages slide in; header and bottom bar stay put. */
-  header {
-    view-transition-name: site-header;
-  }
-  .phone-nav {
-    view-transition-name: phone-nav;
-  }
-  ::view-transition-old(root) {
-    animation: vt-out 0.2s ease-in both;
-  }
-  ::view-transition-new(root) {
-    animation: vt-in 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  /* Pages slide in; header and bottom bar stay put. A plain CSS animation
+     rather than View Transitions: those pause input while the browser takes
+     its snapshot, so quick taps on the tabs were lost. */
+  main > router-outlet + * {
+    animation: vt-in 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
   }
 
   /* Touch ripple on buttons */
@@ -4993,12 +4986,6 @@ dialog.msg-sheet {
 
   .toast {
     animation: toast-in 0.45s var(--ease) both;
-  }
-}
-@keyframes vt-out {
-  to {
-    opacity: 0;
-    transform: translateY(-6px);
   }
 }
 @keyframes vt-in {
