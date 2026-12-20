@@ -8,12 +8,18 @@ import {
 } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { Ui, Icon } from "./shared";
+import type { Lang, Link } from "./brain";
 
-type Message = { role: "user" | "assistant"; content: string };
+// The knowledge base loads only when someone opens the assistant.
+let brain: Promise<typeof import("./brain")> | undefined;
+const loadBrain = () => (brain ??= import("./brain"));
+
+type Message = { role: "user" | "assistant"; content: string; links?: Link[] };
 type Part = { text: string; href?: string };
 
-// Floating assistant for questions about the apartment and Craiova. The
-// conversation stays in memory only and goes to our own /api/chat.
+// Velosyntech AI: floating assistant for questions about the apartment and
+// Craiova. It answers locally from the site's public information (see
+// brain.ts); the conversation never leaves the browser.
 @Component({
   selector: "ca-assistant",
   imports: [FormsModule, Icon],
@@ -24,7 +30,7 @@ type Part = { text: string; href?: string };
         (click)="show()"
         [attr.aria-label]="t('Întreabă asistentul', 'Ask the assistant')"
       >
-        <i-co name="sparkles" [s]="24" />
+        <img class="ai-logo" src="/velosyntech-ai.png" alt="" width="30" height="30" />
         <span class="ai-fab-label">{{ t("Întreabă", "Ask") }}</span>
       </button>
     } @else {
@@ -36,7 +42,7 @@ type Part = { text: string; href?: string };
         (keydown.escape)="open.set(false)"
       >
         <header class="ai-head">
-          <span class="ai-avatar"><i-co name="sparkles" [s]="20" /></span>
+          <span class="ai-avatar"><img src="/velosyntech-ai.png" alt="" width="30" height="30" /></span>
           <div>
             <strong>Velosyntech AI</strong>
             <small>{{
@@ -69,6 +75,13 @@ type Part = { text: string; href?: string };
                   {{ p.text }}
                 }
               }
+              @if (m.links?.length) {
+                <span class="ai-links">
+                  @for (l of m.links; track l.href) {
+                    <a class="ai-link" [href]="l.href" (click)="go()">{{ l.label }}</a>
+                  }
+                </span>
+              }
             </div>
           }
           @if (busy()) {
@@ -76,10 +89,7 @@ type Part = { text: string; href?: string };
               <span></span><span></span><span></span>
             </div>
           }
-          @if (error()) {
-            <div class="ai-error" role="alert">{{ error() }}</div>
-          }
-          @if (!messages().length) {
+          @if (!messages().length || lastUnknown()) {
             <div class="ai-chips">
               @for (q of suggestions; track q[0]) {
                 <button class="ai-chip" (click)="send(t(q[0], q[1]))">{{ t(q[0], q[1]) }}</button>
@@ -108,8 +118,8 @@ type Part = { text: string; href?: string };
         </form>
         <small class="ai-note">{{
           t(
-            "Răspunsuri generate de AI; pot conține erori. Nu trimite date personale.",
-            "AI-generated answers may contain mistakes. Please don't share personal data."
+            "Răspunsuri automate din informațiile site-ului. Pentru rezervare, scrie gazdei pe Booking.com.",
+            "Automatic answers from the site's information. For your booking, message the host on Booking.com."
           )
         }}</small>
       </section>
@@ -121,7 +131,7 @@ export class Assistant {
   t = this.ui.t;
   open = signal(false);
   busy = signal(false);
-  error = signal("");
+  unknown = signal(false);
   messages = signal<Message[]>([]);
   draft = "";
   list = viewChild<ElementRef<HTMLElement>>("list");
@@ -143,6 +153,7 @@ export class Assistant {
   }
   show() {
     this.open.set(true);
+    loadBrain();
     // Focusing on phones would pop up the keyboard over the answers.
     if (matchMedia("(hover: hover)").matches)
       setTimeout(() => this.input()?.nativeElement.focus(), 50);
@@ -157,34 +168,27 @@ export class Assistant {
     const content = text.trim().slice(0, 600);
     if (!content || this.busy()) return;
     this.draft = "";
-    this.error.set("");
     const history = [...this.messages(), { role: "user", content } as Message];
     this.messages.set(history);
     this.busy.set(true);
-    try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-Comfort": "1" },
-        body: JSON.stringify({ messages: history.slice(-12), lang: this.ui.lang() }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.reply) throw res.status;
-      this.messages.set([...history, { role: "assistant", content: data.reply }]);
-    } catch (e) {
-      this.error.set(
-        e === 429
-          ? this.t(
-              "Prea multe întrebări într-un minut. Încearcă din nou puțin mai târziu.",
-              "Too many questions in a minute. Please try again shortly.",
-            )
-          : this.t(
-              "Asistentul nu este disponibil acum. Vezi pagina Informații sau scrie gazdei pe Booking.com.",
-              "The assistant is unavailable right now. See the Information page or message the host on Booking.com.",
-            ),
-      );
-    } finally {
+    const { answer } = await loadBrain();
+    const reply = answer(content, this.ui.lang() as Lang);
+    // A short pause so the reply reads like a reply, not a page jump.
+    setTimeout(() => {
+      this.messages.set([
+        ...history,
+        { role: "assistant", content: reply.text, links: reply.links },
+      ]);
+      this.unknown.set(reply.topic === "unknown");
       this.busy.set(false);
-    }
+    }, 450 + Math.min(700, reply.text.length * 2));
+  }
+  lastUnknown() {
+    return this.unknown() && !this.busy();
+  }
+  // Internal links lead to another page: on phones the sheet would cover it.
+  go() {
+    if (!matchMedia("(min-width: 761px)").matches) this.open.set(false);
   }
   // Plain text with clickable web links; nothing is rendered as HTML.
   parts(text: string): Part[] {
