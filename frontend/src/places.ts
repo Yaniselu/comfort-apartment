@@ -7,7 +7,7 @@ import {
   viewChild,
   ElementRef,
 } from "@angular/core";
-import { addresses, compareTrip } from "./transport";
+import { addresses, compareTrip, fleet } from "./transport";
 import { RouterLink } from "@angular/router";
 import { FormsModule } from "@angular/forms";
 import { Ui, Icon, IconName, MapLinks } from "./shared";
@@ -393,10 +393,40 @@ const fold = (s: string) =>
               <strong>≈ {{ q.ride }} lei</strong>
               <small
                 >{{ q.cars }}
-                {{ q.cars === 1 ? t("mașină", "car") : t("mașini", "cars") }} ·
-                ~{{ p.km }} km</small
+                {{ q.cars === 1 ? t("mașină", "car") : t("mașini", "cars") }}
+                Uber · ~{{ p.km }} km</small
               >
             </div>
+          </div>
+          @let f = fleet(people());
+          <div class="fleet">
+            <span class="fleet-title"
+              ><i-co name="car" [s]="17" />{{
+                t("Câte mașini vă trebuie", "How many cars you need")
+              }}</span
+            >
+            <div class="fleet-row">
+              <span class="fleet-item"
+                ><strong>Uber</strong>{{ f.uber }} ×
+                <i-co name="car" [s]="15" /><small>{{ t("max. 4 pasageri", "max 4 passengers") }}</small></span
+              >
+              <span class="fleet-item"
+                ><strong>Bolt</strong>{{ f.bolt }} ×
+                <i-co name="car" [s]="15" /><small>{{ t("max. 3 pasageri", "max 3 passengers") }}</small></span
+              >
+              <span class="fleet-item"
+                ><strong>Bolt XL</strong>{{ f.xl }} ×
+                <i-co name="car" [s]="15" /><small>{{ t("max. 6 pasageri", "max 6 passengers") }}</small></span
+              >
+            </div>
+            @if (people() >= 4) {
+              <small class="fleet-tip">{{
+                t(
+                  "În România, Bolt standard ia doar 3 pasageri. Pentru grupuri, alege Bolt XL sau Uber.",
+                  "In Romania, standard Bolt takes only 3 passengers. For groups, choose Bolt XL or Uber."
+                )
+              }}</small>
+            }
           </div>
           <p class="recommend" role="status">
             <i-co name="check" [s]="19" />
@@ -469,8 +499,8 @@ const fold = (s: string) =>
             <p>
               {{
                 t(
-                  "Estimare pentru tot grupul, de la apartament. Un bilet urban de persoană, fără schimbări. Pentru o mașină de 4 locuri calculăm 6 lei + 2,7 lei/km, minimum 12 lei. Recomandăm mașina dacă diferența este de cel mult 3 lei în plus. Verifică traseul și tariful actual în aplicație.",
-                  "Group estimate from the apartment. One urban ticket per person, no transfers. A car for four costs an estimated 6 lei + 2.7 lei/km, minimum 12 lei. We suggest a car if it costs at most 3 lei extra. Check current routes and fares in the app."
+                  "Estimare pentru tot grupul, de la apartament. Un bilet urban de persoană, fără schimbări. Pentru o mașină Uber (maximum 4 pasageri) calculăm 6 lei + 2,7 lei/km, minimum 12 lei. Bolt standard ia maximum 3 pasageri, iar Bolt XL maximum 6. Recomandăm mașina dacă diferența este de cel mult 3 lei în plus. Verifică traseul și tariful actual în aplicație.",
+                  "Group estimate from the apartment. One urban ticket per person, no transfers. An Uber (up to 4 passengers) costs an estimated 6 lei + 2.7 lei/km, minimum 12 lei. Standard Bolt takes up to 3 passengers and Bolt XL up to 6. We suggest a car if it costs at most 3 lei extra. Check current routes and fares in the app."
                 )
               }}
             </p>
@@ -504,6 +534,7 @@ export class Places {
   people = signal(2);
   picked = signal<Place>(places[0]);
   quote = computed(() => compareTrip(this.picked().km, this.people()));
+  fleet = fleet;
   links = computed(() => addresses(this.picked()));
   copyForBolt() {
     void navigator.clipboard?.writeText(this.links().name).catch(() => {});

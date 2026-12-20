@@ -4463,6 +4463,97 @@ dialog.msg-sheet {
   animation: drop 0.5s var(--ease) both;
 }
 
+/* Ride capacity: Bolt 3, Bolt XL 6, Uber 4 passengers */
+.fleet {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.fleet-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.fleet-title i-co {
+  color: var(--accent);
+}
+.fleet-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.fleet-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 5px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.fleet-item strong {
+  flex-basis: 100%;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.fleet-item i-co {
+  color: var(--muted);
+}
+.fleet-item small {
+  flex-basis: 100%;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.fleet-tip {
+  font-size: 13px;
+  color: var(--muted);
+}
+.ride-seats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.panel .ride-seats li,
+.ride-seats li {
+  margin: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 8px 13px;
+  border-radius: 20px;
+  background: var(--apricot);
+  color: var(--accent);
+  font-size: 14px;
+}
+.ride-seats strong {
+  color: var(--ink);
+}
+.ride-note {
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+@media (max-width: 420px) {
+  .fleet-item {
+    padding: 9px;
+    font-size: 14px;
+  }
+}
+
 /* ───────── Motion, round two: page transitions and small delights ─────────
    Everything here animates only transform and opacity, plays once and stays
    off for people who ask for reduced motion. */

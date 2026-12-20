@@ -4,6 +4,15 @@ export type Destination = {
   km: number;
   point?: string;
 };
+// Seats per car in Romania: Bolt takes 3 passengers, Bolt XL 6, Uber 4.
+export const seats = { uber: 4, bolt: 3, xl: 6 } as const;
+export function fleet(people: number) {
+  return {
+    uber: Math.ceil(people / seats.uber),
+    bolt: Math.ceil(people / seats.bolt),
+    xl: Math.ceil(people / seats.xl),
+  };
+}
 export function compareTrip(km: number, people: number) {
   const cars = Math.ceil(people / 4);
   const bus = 4 * people;

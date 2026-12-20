@@ -1791,6 +1791,29 @@ const rows: [string, string, string, string, string, string][] = [
     "Pogledaj apoteke oko apartmana na mapi. Proveri radno vreme pre nego što kreneš.",
     "Δες στον χάρτη τα φαρμακεία γύρω από το διαμέρισμα. Έλεγξε το ωράριο πριν πας.",
   ],
+  ["How many cars you need", "Колко коли ви трябват", "Cuántos coches necesitáis", "Quantos carros precisam", "Koliko vam automobila treba", "Πόσα αυτοκίνητα χρειάζεστε"],
+  ["max 4 passengers", "макс. 4 пътници", "máx. 4 pasajeros", "máx. 4 passageiros", "maks. 4 putnika", "έως 4 επιβάτες"],
+  ["max 3 passengers", "макс. 3 пътници", "máx. 3 pasajeros", "máx. 3 passageiros", "maks. 3 putnika", "έως 3 επιβάτες"],
+  ["max 6 passengers", "макс. 6 пътници", "máx. 6 pasajeros", "máx. 6 passageiros", "maks. 6 putnika", "έως 6 επιβάτες"],
+  ["up to 3 passengers", "до 3 пътници", "hasta 3 pasajeros", "até 3 passageiros", "do 3 putnika", "έως 3 επιβάτες"],
+  ["up to 4 passengers", "до 4 пътници", "hasta 4 pasajeros", "até 4 passageiros", "do 4 putnika", "έως 4 επιβάτες"],
+  ["up to 6 passengers", "до 6 пътници", "hasta 6 pasajeros", "até 6 passageiros", "do 6 putnika", "έως 6 επιβάτες"],
+  [
+    "In Romania, standard Bolt takes only 3 passengers. For groups, choose Bolt XL or Uber.",
+    "В Румъния стандартният Bolt взима само 3 пътници. За групи изберете Bolt XL или Uber.",
+    "En Rumanía, Bolt estándar solo admite 3 pasajeros. Para grupos, elige Bolt XL o Uber.",
+    "Na Roménia, o Bolt normal leva apenas 3 passageiros. Para grupos, escolha Bolt XL ou Uber.",
+    "U Rumuniji standardni Bolt prima samo 3 putnika. Za grupe izaberite Bolt XL ili Uber.",
+    "Στη Ρουμανία, το απλό Bolt παίρνει μόνο 3 επιβάτες. Για ομάδες, επίλεξε Bolt XL ή Uber.",
+  ],
+  [
+    "In Romania, standard Bolt takes only 3 passengers. If there are 4 or more of you, order Bolt XL or Uber.",
+    "В Румъния стандартният Bolt взима само 3 пътници. Ако сте 4 или повече, поръчайте Bolt XL или Uber.",
+    "En Rumanía, Bolt estándar solo admite 3 pasajeros. Si sois 4 o más, pide Bolt XL o Uber.",
+    "Na Roménia, o Bolt normal leva apenas 3 passageiros. Se forem 4 ou mais, peça Bolt XL ou Uber.",
+    "U Rumuniji standardni Bolt prima samo 3 putnika. Ako vas je 4 ili više, naručite Bolt XL ili Uber.",
+    "Στη Ρουμανία, το απλό Bolt παίρνει μόνο 3 επιβάτες. Αν είστε 4 ή περισσότεροι, κάλεσε Bolt XL ή Uber.",
+  ],
 ];
 for (const [key, bg, es, pt, sr, el] of rows)
   dictionary.set(key, { bg, es, pt, sr, el });

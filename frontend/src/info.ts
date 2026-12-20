@@ -104,6 +104,19 @@ import { RouterLink } from "@angular/router";
             )
           }}
         </p>
+        <ul class="ride-seats">
+          <li><strong>Bolt</strong>{{ t("maximum 3 pasageri", "up to 3 passengers") }}</li>
+          <li><strong>Bolt XL</strong>{{ t("maximum 6 pasageri", "up to 6 passengers") }}</li>
+          <li><strong>Uber</strong>{{ t("maximum 4 pasageri", "up to 4 passengers") }}</li>
+        </ul>
+        <p class="ride-note">
+          {{
+            t(
+              "În România, Bolt standard ia doar 3 pasageri. Dacă sunteți 4 sau mai mulți, comandă Bolt XL sau Uber.",
+              "In Romania, standard Bolt takes only 3 passengers. If there are 4 or more of you, order Bolt XL or Uber."
+            )
+          }}
+        </p>
         <a class="link" routerLink="/locatii"
           >{{ t("Estimare cursă", "Ride estimate") }}<i-co name="next" [s]="18"
         /></a>
