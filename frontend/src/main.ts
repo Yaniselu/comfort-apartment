@@ -21,7 +21,7 @@ import { startMotion } from "./motion";
     <div class="wrap">
       <header>
         <a class="wordmark" routerLink="/" (click)="top('/')">
-          <img src="/mark.svg?v=3" width="44" height="44" alt="" />
+          <img src="/mark.svg?v=4" width="44" height="44" alt="" />
           <span
             >Comfort Apartment<small
               >Craiova, {{ t("România", "Romania") }}</small
