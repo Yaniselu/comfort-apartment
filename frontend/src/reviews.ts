@@ -47,7 +47,7 @@ const flags: Record<string, string> = { BG: "bg", RO: "ro", ES: "es", GB: "gb", 
                 </ul>
               }
             } @else {
-              <span class="rv-badge" aria-hidden="true"><i-co name="star" [s]="30" /></span>
+              <i-co class="rv-symbol" name="star" [s]="34" aria-hidden="true" />
               <div class="rv-summary">
                 <strong>{{ t("Oaspeți mulțumiți", "Happy guests") }}</strong>
                 <small>{{

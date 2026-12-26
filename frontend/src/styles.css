@@ -4953,17 +4953,11 @@ html[data-theme="dark"] .rv-good::before {
 .rv-plain {
   justify-content: center;
 }
-.rv-badge {
-  display: grid;
-  place-items: center;
-  width: 76px;
-  height: 76px;
-  border-radius: 24px;
-  background: linear-gradient(135deg, #ffb066, var(--orange));
-  color: #fff;
-  box-shadow: 0 14px 30px -12px rgba(240, 106, 10, 0.6);
+.rv-symbol {
+  color: var(--orange);
+  filter: drop-shadow(0 6px 14px rgba(240, 106, 10, 0.35));
 }
-.rv-badge svg {
+.rv-symbol svg {
   fill: currentColor;
 }
 .rv-plain .rv-summary small {
@@ -5022,15 +5016,12 @@ html[data-theme="dark"] .rv-good::before {
   font-size: 16px;
 }
 @media (max-width: 900px) {
-  .rv-plain {
-    grid-template-columns: auto 1fr;
+  .rv-score.rv-plain {
+    display: flex;
+    text-align: center;
   }
-  .rv-plain .rv-summary small {
-    margin: 4px 0 0;
-  }
-  .rv-all {
-    grid-column: 1 / -1;
-    justify-self: center;
+  .rv-plain .btn.rv-book {
+    align-self: stretch;
   }
   .rv-track.single .rv-card {
     padding: 22px 20px 20px;
