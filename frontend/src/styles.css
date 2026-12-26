@@ -5584,3 +5584,26 @@ html[data-theme="dark"] .rv-good::before {
     animation-duration: 0.6s !important;
   }
 }
+
+/* Text written into each page at build time for search engines; shown only
+   for the moment before the app starts. */
+.prerender {
+  max-width: 640px;
+  margin: 18vh auto 0;
+  padding: 0 24px;
+  text-align: center;
+  color: var(--muted, #6b6b6b);
+}
+.prerender h1 {
+  color: var(--ink, #111);
+  font-size: 28px;
+}
+.prerender nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 18px;
+}
+.prerender a {
+  color: inherit;
+}

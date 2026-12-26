@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "scripts": {
     "start": "ng serve --proxy-config proxy.json",
-    "build": "ng build && node make-errors.mjs"
+    "build": "ng build && node --experimental-strip-types --no-warnings prerender.mjs"
   },
   "dependencies": {
     "@angular/common": "22.3.4",

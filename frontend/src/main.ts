@@ -327,6 +327,9 @@ class NotFound {
 // guests on WhatsApp) open the same page at its new address.
 const legacy = location.hash.match(/^#(\/[^#]*)/);
 if (legacy) history.replaceState(null, "", legacy[1]);
+// The ready-made page files (/apartament.html) open at their clean address.
+else if (/^\/[a-z-]+\.html$/.test(location.pathname) && location.pathname !== "/404.html")
+  history.replaceState(null, "", location.pathname.replace(/(index)?\.html$/, "") + location.search);
 bootstrapApplication(Root, {
   providers: [
     provideRouter(

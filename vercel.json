@@ -14,31 +14,31 @@
     },
     {
       "source": "/apartament",
-      "destination": "/index.html"
+      "destination": "/apartament.html"
     },
     {
       "source": "/locatii",
-      "destination": "/index.html"
+      "destination": "/locatii.html"
     },
     {
       "source": "/check-in",
-      "destination": "/index.html"
+      "destination": "/check-in.html"
     },
     {
       "source": "/admin",
-      "destination": "/index.html"
+      "destination": "/admin.html"
     },
     {
       "source": "/info",
-      "destination": "/index.html"
+      "destination": "/info.html"
     },
     {
       "source": "/termeni",
-      "destination": "/index.html"
+      "destination": "/termeni.html"
     },
     {
       "source": "/confidentialitate",
-      "destination": "/index.html"
+      "destination": "/confidentialitate.html"
     },
     {
       "source": "/legal",
