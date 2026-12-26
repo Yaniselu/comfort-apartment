@@ -4,7 +4,6 @@ import {
   provideRouter,
   RouterLink,
   RouterOutlet,
-  withHashLocation,
   withInMemoryScrolling,
   NavigationEnd,
   Router,
@@ -13,6 +12,7 @@ import { Home } from "./home";
 import { Places } from "./places";
 import { Ui, Icon, tabs, languages } from "./shared";
 import { Site, photoUrl } from "./site";
+import { updateHead } from "./seo";
 import { Assistant } from "./assistant";
 import { startMotion } from "./motion";
 
@@ -251,7 +251,7 @@ class Root {
   });
   constructor() {
     effect(() => {
-      document.title = this.title() + " · Comfort Apartment";
+      updateHead(this.page(), this.ui.lang(), this.t, this.site.say, this.site.settings());
     });
     inject(Router).events.subscribe((e) => {
       if (e instanceof NavigationEnd) {
@@ -323,18 +323,16 @@ class NotFound {
   photo = computed(() => photoUrl(this.site.settings().missingPhoto));
 }
 
-// Direct bad URLs receive our branded HTTP 404 document. Start its hash
-// router at the error view so that all onward navigation works normally.
-if (
-  document.querySelector('meta[name="comfort-error"]') ||
-  !["/", "/index.html"].includes(location.pathname)
-)
-  history.replaceState(null, "", "/#/404");
+// Links from before the site had real addresses (/#/check-in, sent to
+// guests on WhatsApp) open the same page at its new address.
+const legacy = location.hash.match(/^#(\/[^#]*)/);
+if (legacy) history.replaceState(null, "", legacy[1]);
 bootstrapApplication(Root, {
   providers: [
     provideRouter(
       [
         { path: "", component: Home },
+        { path: "index.html", redirectTo: "", pathMatch: "full" },
         { path: "tur", redirectTo: "apartament", pathMatch: "full" },
         {
           path: "apartament",
@@ -364,8 +362,16 @@ bootstrapApplication(Root, {
         },
         { path: "**", component: NotFound },
       ],
-      withHashLocation(),
       withInMemoryScrolling({ scrollPositionRestoration: "top" }),
     ),
   ],
-}).then(startMotion);
+}).then((app) => {
+  // An old /#/… link opened while the site is already loaded.
+  const router = app.injector.get(Router);
+  addEventListener("hashchange", () => {
+    const old = location.hash.match(/^#(\/[^#]*)/);
+    // After the router has handled the same event as a plain hash change.
+    if (old) setTimeout(() => void router.navigateByUrl(old[1], { replaceUrl: true }), 50);
+  });
+  startMotion();
+});

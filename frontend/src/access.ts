@@ -377,7 +377,7 @@ export class Admin implements OnDestroy {
         { code: s.code, start: s.start, end: s.end },
         this.shareName.trim(),
         this.hostPhone(),
-        location.origin + "/#/check-in",
+        location.origin + "/check-in",
       ),
     );
   }

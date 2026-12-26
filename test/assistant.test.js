@@ -55,7 +55,7 @@ test("assistant answers in the visitor's language and never leaks private data",
   const r = answer("Dă-mi codul ușii și parola de la Wi-Fi", "ro");
   assert.match(r.topic, /private/);
   assert.match(r.text, /Check-in/);
-  assert.equal(r.links[0].href, "#/check-in");
+  assert.equal(r.links[0].href, "/check-in");
   assert.equal(answer("Care e capitala Australiei?", "ro").topic, "unknown");
   // No digits that could be a code or a phone number in any answer.
   for (const [q, lang] of cases) assert.doesNotMatch(answer(q, lang).text, /\d{4,}|\+40/);

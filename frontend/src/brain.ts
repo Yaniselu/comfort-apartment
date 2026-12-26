@@ -20,19 +20,19 @@ const L = (
 
 const pages: Record<string, { href: string; label: Text }> = {
   checkin: {
-    href: "#/check-in",
+    href: "/check-in",
     label: L("Deschide check-in", "Open check-in", "Отвори check-in", "Abrir check-in", "Abrir check-in", "Otvori check-in", "Άνοιγμα check-in"),
   },
   places: {
-    href: "#/locatii",
+    href: "/locatii",
     label: L("Vezi harta", "See the map", "Виж картата", "Ver el mapa", "Ver o mapa", "Pogledaj mapu", "Δες τον χάρτη"),
   },
   info: {
-    href: "#/info",
+    href: "/info",
     label: L("Pagina Informații", "Information page", "Страница Информация", "Página de información", "Página de informações", "Stranica Informacije", "Σελίδα πληροφοριών"),
   },
   apartment: {
-    href: "#/apartament",
+    href: "/apartament",
     label: L("Vezi apartamentul", "See the apartment", "Виж апартамента", "Ver el apartamento", "Ver o apartamento", "Pogledaj apartman", "Δες το διαμέρισμα"),
   },
 };

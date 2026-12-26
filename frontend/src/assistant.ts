@@ -7,6 +7,7 @@ import {
   afterRenderEffect,
 } from "@angular/core";
 import { FormsModule } from "@angular/forms";
+import { Router } from "@angular/router";
 import { Ui, Icon } from "./shared";
 import { Site } from "./site";
 import type { Lang, Link } from "./brain";
@@ -79,7 +80,7 @@ type Part = { text: string; href?: string };
               @if (m.links?.length) {
                 <span class="ai-links">
                   @for (l of m.links; track l.href) {
-                    <a class="ai-link" [href]="l.href" (click)="go()">{{ l.label }}</a>
+                    <a class="ai-link" [href]="l.href" (click)="go($event, l.href)">{{ l.label }}</a>
                   }
                 </span>
               }
@@ -130,6 +131,7 @@ type Part = { text: string; href?: string };
 export class Assistant {
   ui = inject(Ui);
   private site = inject(Site);
+  private router = inject(Router);
   t = this.ui.t;
   open = signal(false);
   busy = signal(false);
@@ -196,7 +198,12 @@ export class Assistant {
     return this.unknown() && !this.busy();
   }
   // Internal links lead to another page: on phones the sheet would cover it.
-  go() {
+  go(e: MouseEvent, href: string) {
+    // Let the router open the page without reloading the site.
+    if (!(e.ctrlKey || e.metaKey || e.shiftKey || e.button)) {
+      e.preventDefault();
+      void this.router.navigateByUrl(href);
+    }
     if (!matchMedia("(min-width: 761px)").matches) this.open.set(false);
   }
   // Plain text with clickable web links; nothing is rendered as HTML.

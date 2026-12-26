@@ -177,6 +177,10 @@ export const languages = [
 ] as const;
 type Locale = (typeof languages)[number]["code"];
 const prefKey = "comfort.preferences.v1";
+function linkLocale(): Locale | null {
+  const code = new URLSearchParams(location.search).get("lang");
+  return languages.some((l) => l.code === code) ? (code as Locale) : null;
+}
 type Theme = "light" | "dark";
 function readPolicy(): {
   until: number;
@@ -213,7 +217,9 @@ function readPolicy(): {
 @Injectable({ providedIn: "root" })
 export class Ui {
   private policy = readPolicy();
-  lang = signal<Locale>(this.policy?.locale || "ro");
+  // A ?lang= link (from search results or a shared link) opens the site in
+  // that language for this visit, without storing anything.
+  lang = signal<Locale>(linkLocale() || this.policy?.locale || "ro");
   current = computed(() => languages.find((l) => l.code === this.lang())!);
   // The host can change the listing from the admin page.
   bookingPath = signal(defaultBooking);
