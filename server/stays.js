@@ -54,6 +54,13 @@ function localTime(value) {
     throw new AccessError(400);
   }
 }
+// A code opens at the start of the arrival day (Romania time), so a guest
+// can use it as soon as the host sends it, even before the 15:00 check-in.
+export function opens(start) {
+  return Temporal.Instant.fromEpochMilliseconds(Date.parse(start))
+    .toZonedDateTimeISO("Europe/Bucharest")
+    .startOfDay().epochMilliseconds;
+}
 const limits = {
   address: 200,
   apartment: 200,
@@ -190,7 +197,7 @@ export async function execute({
     check(
       stay &&
         !stay.blocked &&
-        Date.parse(stay.start) <= now &&
+        opens(stay.start) <= now &&
         now < Date.parse(stay.end) &&
         data.guide,
       401,

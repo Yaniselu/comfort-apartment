@@ -40,9 +40,13 @@ test("session, encrypted snapshots, guest intervals, revocation", async () => {
     { start: "2026-03-26T16:00", end: "2026-03-26T16:05" },
     auth,
   );
-  await assert.rejects(call("unlock", { code }, null, now - 1), {
-    status: 401,
-  });
+  // Issued in the morning for a stay that starts today: it works at once,
+  // but not the evening before (00:00 Bucharest is 22:00 UTC in March).
+  assert.ok(await call("unlock", { code }, null, Date.parse("2026-03-26T05:00:00Z")));
+  await assert.rejects(
+    call("unlock", { code }, null, Date.parse("2026-03-25T21:59:59Z")),
+    { status: 401 },
+  );
   assert.deepEqual((await call("unlock", { code })).guide, sample);
   await assert.rejects(call("unlock", { code }, null, now + 300000), {
     status: 401,

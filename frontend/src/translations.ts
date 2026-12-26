@@ -1850,6 +1850,7 @@ const rows: [string, string, string, string, string, string][] = [
   ["Your question", "Вашият въпрос", "Tu pregunta", "A sua pergunta", "Vaše pitanje", "Η ερώτησή σου"],
   ["Send", "Изпрати", "Enviar", "Enviar", "Pošalji", "Αποστολή"],
   ["Automatic answers from the site's information. For your booking, message the host on Booking.com.", "Автоматични отговори от информацията в сайта. За резервацията пишете на домакина в Booking.com.", "Respuestas automáticas con la información del sitio. Para tu reserva, escribe al anfitrión en Booking.com.", "Respostas automáticas com a informação do site. Para a sua reserva, escreva ao anfitrião no Booking.com.", "Automatski odgovori na osnovu informacija sa sajta. Za rezervaciju pišite domaćinu na Booking.com.", "Αυτόματες απαντήσεις από τις πληροφορίες του ιστότοπου. Για την κράτησή σας, γράψτε στον οικοδεσπότη στο Booking.com."],
+  ["The code works from 00:00 on the check-in day until the check-out time.", "Кодът работи от 00:00 в деня на настаняване до часа на напускане.", "El código funciona desde las 00:00 del día del check-in hasta la hora del check-out.", "O código funciona a partir das 00:00 do dia do check-in até à hora do check-out.", "Kod važi od 00:00 na dan prijave do vremena odjave.", "Ο κωδικός ισχύει από τις 00:00 της ημέρας check-in έως την ώρα του check-out."],
 ];
 for (const [key, bg, es, pt, sr, el] of rows)
   dictionary.set(key, { bg, es, pt, sr, el });

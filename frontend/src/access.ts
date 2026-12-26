@@ -263,7 +263,8 @@ export class Admin implements OnDestroy {
   }
   status(s: Stay) {
     if (s.blocked) return "blocked";
-    return Date.parse(s.start) > Date.now() ? "scheduled" : "active";
+    // Same rule as the server: a code opens at 00:00 on the arrival day.
+    return at(new Date(s.start), 0).getTime() > Date.now() ? "scheduled" : "active";
   }
   // Guest message: the host picks the guest's language, adjusts the name and
   // optionally the guest's phone, then sends it on WhatsApp or copies it.
