@@ -22,26 +22,14 @@ import { Site } from "./site";
       </div>
     </div>
     <ul>
-      <li>
-        <i-co name="ban" [s]="19" />{{ t("Fără petreceri.", "No parties.") }}
-      </li>
-      <li>
-        <i-co name="cigarette" [s]="19" />{{
-          t(
-            "Fumatul este permis doar pe balcon.",
-            "Smoking is allowed only on the balcony."
-          )
-        }}
-      </li>
-      <li>
-        <i-co name="pet" [s]="19" />{{
-          t("Nu sunt permise animalele de companie.", "No pets allowed.")
-        }}
-      </li>
+      @for (r of site.settings().rules; track $index) {
+        <li><i-co [name]="r.icon" [s]="19" />{{ site.say(r.text) }}</li>
+      }
     </ul>
   </section>`,
 })
 export class Rules {
   t = inject(Ui).t;
-  times = inject(Site).times;
+  site = inject(Site);
+  times = this.site.times;
 }

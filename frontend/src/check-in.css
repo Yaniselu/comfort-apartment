@@ -1,0 +1,113 @@
+/* ───────── Check-out list ───────── */
+.leave {
+  margin: 20px 0;
+}
+.leave-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.leave-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+.leave-count {
+  padding: 3px 12px;
+  border-radius: 20px;
+  background: var(--apricot);
+  color: var(--accent);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: background 0.3s, color 0.3s;
+}
+.leave-count.full {
+  background: #16a34a;
+  color: #fff;
+}
+.leave-bar {
+  height: 6px;
+  margin: 14px 0 6px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.leave-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ffb066, var(--orange));
+  transition: width 0.45s var(--ease);
+}
+.leave-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.leave-list label {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 2px;
+  border-bottom: 1px solid var(--border);
+  font-size: 16px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.leave-list li:last-child label {
+  border-bottom: 0;
+}
+.leave-list input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.leave-box {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  color: transparent;
+  transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.2s var(--ease);
+}
+.leave-list label.on .leave-box {
+  border-color: var(--orange);
+  background: var(--orange);
+  color: #fff;
+  transform: scale(1.06);
+}
+.leave-list label.on > span:last-child {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent);
+}
+.leave-list input:focus-visible + .leave-box {
+  box-shadow: 0 0 0 4px rgba(255, 131, 17, 0.3);
+}
+.leave-done {
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--apricot);
+  animation: leave-in 0.5s var(--ease) both;
+}
+.leave-done p {
+  margin: 0 0 12px;
+}
+.leave-done .pair {
+  flex-wrap: wrap;
+}
+@keyframes leave-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}

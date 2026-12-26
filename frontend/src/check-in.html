@@ -27,6 +27,9 @@
   @if(phone(pick(g.guide.contact));as tel){
   <a class="qa qa-call" [href]="'tel:'+tel"><i-co name="phone" [s]="22" /><span>{{t('Sună gazda','Call host')}}</span></a>
   }
+  @if(checklist().length){
+  <button class="qa qa-leave" (click)="goTo('g-leave')"><i-co name="door" [s]="22" /><span>{{t('Plecare','Check-out')}}</span></button>
+  }
   <button class="qa qa-sos" (click)="goTo('g-sos')"><i-co name="info" [s]="22" /><span>{{t('Urgențe','Emergencies')}}</span></button>
 </nav>
 
@@ -64,6 +67,40 @@
   </article>
   } }
 </div>
+
+@if(checklist().length){
+<section class="panel pad leave" id="g-leave">
+  <div class="leave-head">
+    <h2><span class="gi"><i-co name="door" [s]="20" /></span>{{t('Înainte de plecare','Before you leave')}}</h2>
+    <span class="leave-count" [class.full]="allDone()">{{done().size}}/{{checklist().length}}</span>
+  </div>
+  <div class="leave-bar" aria-hidden="true"><i [style.width.%]="done().size / checklist().length * 100"></i></div>
+  <ul class="leave-list">
+    @for(item of checklist();track $index;let i=$index){
+    <li>
+      <label [class.on]="done().has(i)">
+        <input type="checkbox" [checked]="done().has(i)" (change)="tick(i)" />
+        <span class="leave-box" aria-hidden="true"><i-co name="check" [s]="15" /></span>
+        <span>{{say(item)}}</span>
+      </label>
+    </li>
+    }
+  </ul>
+  @if(allDone()){
+  <div class="leave-done" aria-live="polite">
+    <p><strong>{{t('Mulțumim că ai stat la noi!','Thank you for staying with us!')}}</strong> {{t('Anunță gazda că ai plecat.','Let your host know you have left.')}}</p>
+    <div class="pair">
+      @if(phone(pick(g.guide.contact));as tel){
+      <a class="btn whatsapp" [href]="'https://wa.me/'+tel.slice(1)+'?text='+encode(leaveMessage())" target="_blank" rel="noopener noreferrer"
+        ><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.3Z"/></svg
+        >{{t('Anunță pe WhatsApp','Tell them on WhatsApp')}}</a>
+      }
+      <button class="btn white copy" (click)="ui.copy(leaveMessage())"><i-co name="copy" [s]="17" />{{t('Copiază mesajul','Copy message')}}</button>
+    </div>
+  </div>
+  }
+</section>
+}
 
 <section class="sos" id="g-sos">
   <h2>{{t('Urgențe și farmacii','Emergencies and pharmacies')}}</h2>

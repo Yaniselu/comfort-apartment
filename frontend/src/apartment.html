@@ -48,10 +48,7 @@
     <div class="location"><i-co name="pin" [s]="17" />1 Mai, Craiova</div>
     <h1>Comfort Apartment</h1>
     <p>
-      {{t('Ai la dispoziție întregul apartament de 50 m², cu dormitor separat,
-      living, bucătărie și balcon închis. Parcarea privată este
-      gratuită.','Enjoy the entire 50 m² apartment with a separate bedroom,
-      living room, kitchen and enclosed balcony. Private parking is free.')}}
+      {{say(settings().about)}}
     </p>
     <div class="pills">
       <button class="btn" [class.dark]="panel()===0" (click)="panel.set(0)">
@@ -66,8 +63,8 @@
     </div>
     @switch(panel()){ @case(0){
     <div class="feature-list enter">
-      @for(f of facilities;track f.icon){<span
-        ><i-co [name]="f.icon" />{{t(f.ro,f.en)}}</span
+      @for(f of settings().facilities;track $index){<span
+        ><i-co [name]="f.icon" />{{say(f.text)}}</span
       >}
     </div>
     } @case(1){

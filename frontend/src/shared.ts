@@ -215,7 +215,9 @@ export class Ui {
   private policy = readPolicy();
   lang = signal<Locale>(this.policy?.locale || "ro");
   current = computed(() => languages.find((l) => l.code === this.lang())!);
-  booking = computed(() => bookingFor(this.lang()));
+  // The host can change the listing from the admin page.
+  bookingPath = signal(defaultBooking);
+  booking = computed(() => bookingFor(this.lang(), this.bookingPath()));
   notice = signal(!this.policy);
   private messages = signal<typeof dictionary | undefined>(undefined);
   requested = signal(false);
@@ -399,8 +401,9 @@ const bookingLocale: Record<Locale, string> = {
   sr: "sr",
   el: "el",
 };
-export const bookingFor = (lang: Locale) =>
-  `https://www.booking.com/hotel/ro/comfort-apartment-craiova1.${bookingLocale[lang]}.html`;
+export const defaultBooking = "ro/comfort-apartment-craiova1";
+export const bookingFor = (lang: Locale, path = defaultBooking) =>
+  `https://www.booking.com/hotel/${path}.${bookingLocale[lang]}.html`;
 export const fair =
   "https://www.primariacraiova.ro/ro/a/4101/colinde-%C8%99i-atmosfer%C4%83-de-poveste,-la-t%C3%A2rgul-de-cr%C4%83ciun-din-craiova";
 export const tabs = [

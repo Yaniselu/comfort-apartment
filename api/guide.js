@@ -123,9 +123,11 @@ const paths = new Set([
   "admin/site",
   "admin/upload",
   "admin/photo-remove",
+  "admin/export",
+  "admin/import",
 ]);
 // Most requests are tiny; settings and photos need more room.
-const bodyLimit = { "admin/site": 600_000, "admin/upload": 4_200_000 };
+const bodyLimit = { "admin/site": 600_000, "admin/upload": 4_200_000, "admin/import": 1_500_000 };
 function sameHost(origin, host) {
   try {
     return typeof host === "string" && new URL(origin).host === host;
@@ -189,7 +191,7 @@ export default async function handler(req, res) {
       fixedGuide: fixedGuide(),
       site: siteStore,
     });
-    if (route === "admin/site") cachedSite.at = 0;
+    if (route === "admin/site" || route === "admin/import") cachedSite.at = 0;
     return res.status(200).json(result);
   } catch (e) {
     res.setHeader("Cache-Control", "private, no-store");

@@ -12,6 +12,13 @@ export const builtin = new Set([
   "21", "22", "23", "24", "25", "26", "28", "29", "30", "31", "32", "33",
   "34", "35", "36", "37", "38", "39", "40", "41", "42", "44",
 ]);
+// Icons the admin may choose for rules and facilities (all exist in the site).
+export const icons = new Set([
+  "ban", "cigarette", "pet", "moon", "clock", "door", "key", "parking", "wifi", "bed", "tv",
+  "fridge", "coffee", "bath", "sofa", "size", "heat", "shirt", "car", "check", "info", "phone",
+  "pin", "lock", "star", "calendar", "food", "shopping", "images", "house", "language", "bus",
+  "train", "plane", "sun", "map", "bell",
+]);
 export const uploadKey = /^u-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export class Invalid extends Error {}
@@ -35,6 +42,16 @@ function translated(v, max) {
     if (s) out[code] = s;
   }
   return Object.keys(out).length ? out : undefined;
+}
+// A visible text: Romanian or English is required, other languages optional.
+function words(v, max) {
+  const out = translated(v, max);
+  ok(out && (out.ro || out.en));
+  return out;
+}
+function iconText(v, max) {
+  ok(isObject(v) && icons.has(v.icon));
+  return { icon: v.icon, text: words(v.text, max) };
 }
 function score(v) {
   ok(typeof v === "number" && Number.isFinite(v) && v >= 1 && v <= 10);
@@ -113,6 +130,12 @@ export function siteSettings(body, uploadsList = []) {
       ok(isObject(g) && rooms.includes(g.room));
       return { photo: photo(g.photo, uploads), room: g.room, ro: text(g.ro, 120), en: text(g.en, 120) };
     }),
+    // Older saved settings may lack these; the site then keeps its defaults.
+    ...(body.about === undefined ? {} : { about: words(body.about, 1500) }),
+    ...(body.rules === undefined ? {} : { rules: list(body.rules, 15).map((r) => iconText(r, 200)) }),
+    ...(body.facilities === undefined ? {} : { facilities: list(body.facilities, 40).map((f) => iconText(f, 160)) }),
+    ...(body.checklist === undefined ? {} : { checklist: list(body.checklist, 20).map((c) => words(c, 200)) }),
+    ...(body.booking === undefined ? {} : { booking: bookingPath(body.booking) }),
     checkinPhoto: photo(body.checkinPhoto, uploads),
     missingPhoto: photo(body.missingPhoto, uploads),
     uploads: uploadsList,
@@ -122,9 +145,14 @@ export function siteSettings(body, uploadsList = []) {
   return out;
 }
 
+// The hotel part of a Booking.com address, e.g. "ro/comfort-apartment-craiova1".
+function bookingPath(v) {
+  ok(typeof v === "string" && /^[a-z]{2}\/[a-z0-9][a-z0-9-]{2,99}$/.test(v));
+  return v;
+}
 // What visitors may see: never anything from the private guide.
 export function publicSite(site) {
   if (!site) return null;
-  const { times, rating, reviews, hero, gallery, checkinPhoto, missingPhoto } = site;
-  return { times, rating, reviews, hero, gallery, checkinPhoto, missingPhoto };
+  const { uploads, ...visible } = site;
+  return visible;
 }

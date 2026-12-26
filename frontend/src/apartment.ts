@@ -11,58 +11,10 @@ import {
   ElementRef,
 } from "@angular/core";
 import { ActivatedRoute, RouterLink } from "@angular/router";
-import { Ui, Icon, IconName } from "./shared";
+import { Ui, Icon } from "./shared";
 import { rooms } from "./photos";
 import { Site, photoUrl } from "./site";
 
-export const facilities: { icon: IconName; ro: string; en: string }[] = [
-  {
-    icon: "parking",
-    ro: "Parcare privată gratuită la proprietate, fără rezervare",
-    en: "Free private parking on site, no reservation needed",
-  },
-  {
-    icon: "wifi",
-    ro: "Wi-Fi gratuit în tot apartamentul",
-    en: "Free Wi-Fi throughout the apartment",
-  },
-  { icon: "tv", ro: "Smart TV cu ecran plat", en: "Flat-screen Smart TV" },
-  { icon: "heat", ro: "Încălzire prin pardoseală", en: "Underfloor heating" },
-  {
-    icon: "food",
-    ro: "Bucătărie privată cu chicinetă",
-    en: "Private kitchen with kitchenette",
-  },
-  {
-    icon: "fridge",
-    ro: "Frigider, plită și cuptor cu microunde",
-    en: "Fridge, hob and microwave",
-  },
-  {
-    icon: "coffee",
-    ro: "Espressor, veselă și tacâmuri",
-    en: "Coffee machine, dishes and cutlery",
-  },
-  { icon: "bed", ro: "1 dormitor · 2 paturi", en: "1 bedroom · 2 beds" },
-  { icon: "sofa", ro: "Canapea de colț", en: "Corner sofa" },
-  {
-    icon: "door",
-    ro: "Balcon închis cu vedere",
-    en: "Enclosed balcony with a view",
-  },
-  { icon: "bath", ro: "Baie cu duș", en: "Bathroom with shower" },
-  {
-    icon: "check",
-    ro: "Prosoape și uscător de păr",
-    en: "Towels and hairdryer",
-  },
-  { icon: "shirt", ro: "Fier și masă de călcat", en: "Iron and ironing board" },
-  {
-    icon: "language",
-    ro: "Limbi vorbite de gazdă: română și engleză",
-    en: "Your host speaks Romanian and English",
-  },
-];
 
 @Component({
   selector: "ca-apartment",
@@ -74,9 +26,10 @@ export class Apartment {
 
   usedRooms = computed(() => rooms.filter((r) => this.photos().some((p) => p.room === r.file)));
   booking = inject(Ui).booking;
-  facilities = facilities;
   viewer = viewChild.required<ElementRef<HTMLDialogElement>>("viewer");
   private site = inject(Site);
+  settings = this.site.settings;
+  say = this.site.say;
   photos = computed(() =>
     this.site.settings().gallery.map((g, i) => ({
       ...g,

@@ -1,4 +1,88 @@
 @switch (section()) {
+@case ('content') {
+<section class="panel pad as-block">
+  <h2><i-co name="language" [s]="20" />{{t('Limba în care editezi','Language you are editing')}}</h2>
+  <p class="as-note">{{t('Scrie textele în română și engleză. Pentru celelalte limbi poți adăuga traduceri; unde lipsesc, textele standard se traduc singure, iar cele noi apar în engleză.','Write the texts in Romanian and English. You can add translations for the other languages; where missing, standard texts are translated automatically and new ones show in English.')}}</p>
+  <div class="as-langs" role="tablist">
+    @for (l of langs; track l.code) {
+    <button type="button" role="tab" class="as-lang" [class.on]="clang()===l.code" [attr.aria-selected]="clang()===l.code" (click)="clang.set(l.code)">
+      <img [src]="'/flags/'+l.flag+'.svg'" alt="" width="18" height="18" />{{l.code.toUpperCase()}}
+    </button>
+    }
+  </div>
+</section>
+
+@for (code of [clang()]; track code) {
+<section class="panel pad as-block" [attr.lang]="code">
+  <h2><i-co name="house" [s]="20" />{{t('Descrierea apartamentului','Apartment description')}}</h2>
+  <label>{{t('Textul de pe pagina Apartament','Text on the Apartment page')}}
+    <textarea [name]="'about-'+code" [attr.name]="'about-'+code" rows="4" maxlength="1500" [(ngModel)]="draft.about[code]" [placeholder]="draft.about.en || draft.about.ro || ''"></textarea>
+  </label>
+</section>
+
+@for (group of [
+  { key: 'facilities', title: t('Facilități','Amenities'), icon: 'check', list: draft.facilities, max: 40, len: 160 },
+  { key: 'rules', title: t('Regulile casei','House rules'), icon: 'ban', list: draft.rules, max: 15, len: 200 }
+]; track group.key) {
+<section class="panel pad as-block" [attr.lang]="code">
+  <div class="as-head">
+    <h2><i-co [name]="$any(group.icon)" [s]="20" />{{group.title}} <span class="count">{{group.list.length}}</span></h2>
+    <button class="btn white" [disabled]="group.list.length >= group.max" (click)="addItem(group.list)"><i-co name="plus" [s]="17" />{{t('Adaugă','Add')}}</button>
+  </div>
+  <ul class="as-items">
+    @for (item of group.list; track $index; let i = $index; let last = $last) {
+    <li [class.bad]="missing(item.text)">
+      <span class="as-icon"><i-co [name]="item.icon" [s]="20" /></span>
+      <select [name]="group.key+'-icon-'+i" [attr.name]="group.key+'-icon-'+i" [(ngModel)]="item.icon" [attr.aria-label]="t('Iconiță','Icon')">
+        @for (ic of iconChoices; track ic) {<option [value]="ic">{{t(iconNames[ic][0], iconNames[ic][1])}}</option>}
+      </select>
+      <input [name]="group.key+'-'+code+'-'+i" [attr.name]="group.key+'-'+code+'-'+i" [(ngModel)]="item.text[code]" [maxlength]="group.len" [placeholder]="item.text.en || item.text.ro || ''" />
+      <span class="as-actions">
+        <button class="round white" [disabled]="i===0" (click)="move(group.list,i,-1)" [attr.aria-label]="t('Mută sus','Move up')"><i-co name="raise" [s]="16" /></button>
+        <button class="round white" [disabled]="last" (click)="move(group.list,i,1)" [attr.aria-label]="t('Mută jos','Move down')"><i-co name="down" [s]="16" /></button>
+        <button class="round white" (click)="group.list.splice(i,1)" [attr.aria-label]="t('Șterge','Delete')"><i-co name="x" [s]="16" /></button>
+      </span>
+    </li>
+    }
+  </ul>
+</section>
+}
+
+<section class="panel pad as-block" [attr.lang]="code">
+  <div class="as-head">
+    <h2><i-co name="door" [s]="20" />{{t('Checklist de plecare pentru oaspeți','Guest check-out checklist')}} <span class="count">{{draft.checklist.length}}</span></h2>
+    <button class="btn white" [disabled]="draft.checklist.length >= 20" (click)="addText(draft.checklist)"><i-co name="plus" [s]="17" />{{t('Adaugă','Add')}}</button>
+  </div>
+  <p class="as-note">{{t('Oaspeții îl văd în ghidul de check-in și îți pot confirma pe WhatsApp că au plecat.','Guests see it in the check-in guide and can confirm on WhatsApp that they have left.')}}</p>
+  <ul class="as-items">
+    @for (item of draft.checklist; track $index; let i = $index; let last = $last) {
+    <li [class.bad]="missing(item)">
+      <span class="as-icon"><i-co name="check" [s]="20" /></span>
+      <input class="wide" [name]="'check-'+code+'-'+i" [attr.name]="'check-'+code+'-'+i" [(ngModel)]="item[code]" maxlength="200" [placeholder]="item.en || item.ro || ''" />
+      <span class="as-actions">
+        <button class="round white" [disabled]="i===0" (click)="move(draft.checklist,i,-1)" [attr.aria-label]="t('Mută sus','Move up')"><i-co name="raise" [s]="16" /></button>
+        <button class="round white" [disabled]="last" (click)="move(draft.checklist,i,1)" [attr.aria-label]="t('Mută jos','Move down')"><i-co name="down" [s]="16" /></button>
+        <button class="round white" (click)="draft.checklist.splice(i,1)" [attr.aria-label]="t('Șterge','Delete')"><i-co name="x" [s]="16" /></button>
+      </span>
+    </li>
+    }
+  </ul>
+</section>
+}
+
+<section class="panel pad as-block">
+  <h2><i-co name="calendar" [s]="20" />{{t('Linkul de rezervare Booking.com','Booking.com booking link')}}</h2>
+  <p class="as-note">{{t('Lipește adresa paginii apartamentului de pe Booking.com. Site-ul o deschide automat în limba vizitatorului.','Paste your listing address from Booking.com. The site opens it in the visitor\'s language automatically.')}}</p>
+  <label>{{t('Adresa Booking.com','Booking.com address')}}
+    <input name="booking" type="url" inputmode="url" [(ngModel)]="bookingInput" placeholder="https://www.booking.com/hotel/ro/…" />
+  </label>
+</section>
+@if (contentProblem(); as problem) {<p class="as-warn">{{problem}}</p>}
+<div class="as-sticky">
+  <button class="btn dark" [disabled]="!!contentProblem()" (click)="saveContent()"><i-co name="check" [s]="17" />{{t('Salvează conținutul','Save content')}}</button>
+</div>
+}
+
 @case ('reviews') {
 <section class="panel pad as-block">
   <h2><i-co name="star" [s]="20" />{{t('Nota totală de pe Booking.com','Overall Booking.com score')}}</h2>
@@ -248,6 +332,28 @@
     <label>{{t('Check-out până la','Check-out by')}}<input type="time" name="checkout" [(ngModel)]="draft.times.checkout" required /></label>
   </div>
   <button class="btn dark" (click)="save(t('Orele au fost salvate','Times saved'))"><i-co name="check" [s]="17" />{{t('Salvează orele','Save times')}}</button>
+</section>
+
+<section class="panel pad as-block">
+  <h2><i-co name="shield" [s]="20" />{{t('Copie de siguranță','Backup')}}</h2>
+  <p class="as-note">{{t('Descarcă un fișier cu toate setările, recenziile, datele apartamentului și codurile active. Păstrează-l privat: conține codul de acces și parola Wi-Fi. Pozele încărcate rămân pe server.','Download one file with all settings, reviews, apartment details and active codes. Keep it private: it contains the entry code and Wi-Fi password. Uploaded photos stay on the server.')}}</p>
+  <div class="pair as-backup">
+    <button class="btn dark" (click)="exportBackup()"><i-co name="below" [s]="17" />{{t('Descarcă copia','Download backup')}}</button>
+    <label class="btn white as-upload">
+      <i-co name="up" [s]="17" />{{t('Restaurează din fișier','Restore from file')}}
+      <input type="file" accept="application/json,.json" (change)="chooseBackup($event)" />
+    </label>
+  </div>
+  @if (restoreFile(); as f) {
+  <div class="as-restore" role="alert">
+    <p><strong>{{f.name}}</strong> · {{f.stays}} {{t('coduri','codes')}} · {{f.created.slice(0, 10)}}</p>
+    <p>{{t('Restaurarea înlocuiește codurile, datele apartamentului și setările site-ului cu cele din fișier.','Restoring replaces the codes, apartment details and site settings with those in the file.')}}</p>
+    <div class="pair">
+      <button class="btn danger" (click)="restore()">{{t('Da, restaurează','Yes, restore')}}</button>
+      <button class="btn white" (click)="restoreFile.set(null)">{{t('Renunță','Cancel')}}</button>
+    </div>
+  </div>
+  }
 </section>
 
 <form class="panel pad as-block" (ngSubmit)="changeAccount()" autocomplete="off">

@@ -236,7 +236,23 @@ test("site settings are validated before they are saved", async () => {
   assert.equal(saved.site.reviews[0].country, "RO");
   assert.equal(saved.site.reviews[0].title.xx, undefined);
   assert.equal(saved.site.secret, undefined);
+  const content = await call("admin/site", {
+    ...good,
+    about: { ro: "Apartament", en: "Apartment", xx: "dropped" },
+    rules: [{ icon: "ban", text: { ro: "Fără petreceri." } }],
+    facilities: [{ icon: "wifi", text: { en: "Wi-Fi" } }],
+    checklist: [{ ro: "Închide geamurile." }],
+    booking: "ro/comfort-apartment-craiova1",
+  }, auth);
+  assert.equal(content.site.about.xx, undefined);
+  assert.equal(content.site.rules[0].icon, "ban");
   for (const bad of [
+    { ...good, rules: [{ icon: "<img>", text: { ro: "x" } }] },
+    { ...good, rules: [{ icon: "ban", text: { bg: "only bulgarian" } }] },
+    { ...good, about: { ro: "" } },
+    { ...good, booking: "https://evil.example/x" },
+    { ...good, booking: "ro/../../x" },
+    { ...good, checklist: Array(21).fill({ ro: "x" }) },
     { ...good, times: { checkin: "25:00", checkout: "10:00" } },
     { ...good, hero: [{ room: "living", photo: "../etc", focus: "50% 50%" }] },
     { ...good, gallery: [{ photo: "javascript:x", room: "living" }] },
@@ -258,4 +274,33 @@ test("site settings are validated before they are saved", async () => {
   await assert.rejects(call("admin/photo-remove", { key: up.key }, auth), { status: 409 });
   await call("admin/site", good, auth);
   assert.deepEqual((await call("admin/photo-remove", { key: up.key }, auth)).uploads, []);
+});
+
+test("backup export and import", async () => {
+  let data, file = { value: { settings: null, uploads: [] }, etag: undefined };
+  const store = { read: async () => data, write: async (bytes, etag) => { data = { bytes, etag: (etag || 0) + 1 }; } };
+  const site = {
+    read: async () => JSON.parse(JSON.stringify(file)),
+    write: async (value) => { file = { value: JSON.parse(JSON.stringify(value)), etag: "e" }; },
+  };
+  const key = randomBytes(32);
+  const call = (route, body = {}, bearer) =>
+    execute({ route, body, bearer, store, key, password: "server-pass", fixedGuide: sample, site, now });
+  const auth = "Bearer " + (await call("login", { username: "admin", password: "server-pass" })).token;
+  const { code } = await call("admin/issue", { start: "2026-03-26T14:00", end: "2026-03-28T12:00", label: "Maria" }, auth);
+  const backup = await call("admin/export", {}, auth);
+  assert.equal(backup.stays[0].code, code);
+  await call("admin/revoke", { id: backup.stays[0].id }, auth);
+  await assert.rejects(call("unlock", { code }), { status: 401 });
+  const restored = await call("admin/import", { backup: JSON.parse(JSON.stringify(backup)) }, auth);
+  assert.equal(restored.stays.length, 1);
+  assert.ok(await call("unlock", { code }));
+  for (const bad of [
+    { ...backup, format: "x" },
+    { ...backup, stays: [{ ...backup.stays[0], code: "<script>" }] },
+    { ...backup, stays: [{ ...backup.stays[0], end: "nope" }] },
+    { ...backup, guide: { address: { ro: "x" }, evil: "1" } },
+  ])
+    await assert.rejects(call("admin/import", { backup: bad }, auth), { status: 400 });
+  await assert.rejects(call("admin/export", {}), { status: 401 });
 });

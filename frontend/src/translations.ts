@@ -1884,6 +1884,18 @@ const rows: [string, string, string, string, string, string][] = [
   ["Location", "Местоположение", "Ubicación", "Localização", "Lokacija", "Τοποθεσία"],
   ["Staff", "Персонал", "Personal", "Funcionários", "Osoblje", "Προσωπικό"],
   ["Free WiFi", "Безплатен WiFi", "WiFi gratis", "Wi-Fi gratuito", "Besplatan WiFi", "Δωρεάν WiFi"],
+  ["Before you leave", "Преди да тръгнете", "Antes de irte", "Antes de sair", "Pre odlaska", "Πριν φύγετε"],
+  ["Thank you for staying with us!", "Благодарим ви, че отседнахте при нас!", "¡Gracias por alojarte con nosotros!", "Obrigado por ter ficado connosco!", "Hvala što ste boravili kod nas!", "Ευχαριστούμε που μείνατε μαζί μας!"],
+  ["Let your host know you have left.", "Уведомете домакина, че сте тръгнали.", "Avisa al anfitrión de que te has ido.", "Avise o anfitrião de que já saiu.", "Javite domaćinu da ste otišli.", "Ενημερώστε τον οικοδεσπότη ότι φύγατε."],
+  ["Tell them on WhatsApp", "Съобщете в WhatsApp", "Avisar por WhatsApp", "Avisar pelo WhatsApp", "Javite na WhatsApp-u", "Ενημέρωση στο WhatsApp"],
+  ["Hi! I have left Comfort Apartment and ticked off the check-out list. Thank you for the stay!", "Здравейте! Напуснах Comfort Apartment и отметнах списъка за напускане. Благодаря за престоя!", "¡Hola! Ya he salido de Comfort Apartment y he completado la lista de salida. ¡Gracias por la estancia!", "Olá! Já saí do Comfort Apartment e completei a lista de saída. Obrigado pela estadia!", "Zdravo! Napustio sam Comfort Apartment i označio listu za odlazak. Hvala na boravku!", "Γεια σας! Έφυγα από το Comfort Apartment και ολοκλήρωσα τη λίστα αναχώρησης. Ευχαριστώ για τη διαμονή!"],
+  ["Close the windows and the balcony door.", "Затворете прозорците и вратата на балкона.", "Cierra las ventanas y la puerta del balcón.", "Feche as janelas e a porta da varanda.", "Zatvorite prozore i vrata balkona.", "Κλείστε τα παράθυρα και την πόρτα του μπαλκονιού."],
+  ["Turn off the lights and the TV.", "Изгасете осветлението и телевизора.", "Apaga las luces y la televisión.", "Apague as luzes e a televisão.", "Ugasite svetla i televizor.", "Σβήστε τα φώτα και την τηλεόραση."],
+  ["Leave the thermostat as the guide says.", "Оставете термостата, както е описано в ръководството.", "Deja el termostato como indica la guía.", "Deixe o termóstato como indica o guia.", "Ostavite termostat kako piše u vodiču.", "Αφήστε τον θερμοστάτη όπως λέει ο οδηγός."],
+  ["Put the rubbish in the kitchen bin bag.", "Изхвърлете боклука в торбата в кухнята.", "Deja la basura en la bolsa del cubo de la cocina.", "Coloque o lixo no saco do caixote da cozinha.", "Bacite smeće u kesu u kuhinji.", "Βάλτε τα σκουπίδια στη σακούλα της κουζίνας."],
+  ["Check the wardrobes, bathroom and chargers so you leave nothing behind.", "Проверете гардеробите, банята и зарядните, за да не забравите нищо.", "Revisa los armarios, el baño y los cargadores para no olvidar nada.", "Verifique os roupeiros, a casa de banho e os carregadores para não esquecer nada.", "Proverite ormare, kupatilo i punjače da ništa ne zaboravite.", "Ελέγξτε τις ντουλάπες, το μπάνιο και τους φορτιστές για να μην ξεχάσετε τίποτα."],
+  ["Leave the keys as your host asked and close the door.", "Оставете ключовете, както е помолил домакинът, и затворете вратата.", "Deja las llaves como te indicó el anfitrión y cierra la puerta.", "Deixe as chaves como o anfitrião pediu e feche a porta.", "Ostavite ključeve kako je domaćin tražio i zatvorite vrata.", "Αφήστε τα κλειδιά όπως σας ζήτησε ο οικοδεσπότης και κλείστε την πόρτα."],
+  ["Copy message", "Копирай съобщението", "Copiar mensaje", "Copiar mensagem", "Kopiraj poruku", "Αντιγραφή μηνύματος"],
 ];
 for (const [key, bg, es, pt, sr, el] of rows)
   dictionary.set(key, { bg, es, pt, sr, el });

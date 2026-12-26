@@ -338,6 +338,63 @@ export async function execute({
       await site.delPhoto(body.key);
       return { uploads };
     }
+    case "admin/export": {
+      // Everything needed to rebuild the site and the guest codes. Photo files
+      // stay in Blob storage; the backup lists their names.
+      const stored = site ? await site.read() : null;
+      return {
+        format: "comfort-apartment-backup",
+        version: 1,
+        created: new Date(now).toISOString(),
+        guide: data.guide || fixedGuide || null,
+        stays: Object.values(data.grants),
+        site: stored?.value.settings || null,
+        uploads: stored?.value.uploads || [],
+      };
+    }
+    case "admin/import": {
+      const b = body.backup;
+      check(b && typeof b === "object" && b.format === "comfort-apartment-backup" && b.version === 1);
+      const guide = b.guide ? edited(b.guide) : null;
+      check(Array.isArray(b.stays) && b.stays.length <= 500);
+      const grants = {};
+      for (const stay of b.stays) {
+        check(stay && typeof stay === "object");
+        const code = typeof stay.code === "string" ? stay.code : "";
+        check(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/.test(code));
+        const start = Date.parse(stay.start), end = Date.parse(stay.end);
+        check(Number.isFinite(start) && Number.isFinite(end) && start < end);
+        check(typeof stay.label === "string" && stay.label.length <= 80 && typeof stay.blocked === "boolean");
+        if (end <= now) continue;
+        grants[digest(code.replace(/-/g, ""))] = {
+          id: randomUUID(),
+          start: new Date(start).toISOString(),
+          end: new Date(end).toISOString(),
+          label: stay.label.trim(),
+          blocked: stay.blocked,
+          code,
+        };
+      }
+      let settings = null, stored = null;
+      if (b.site) {
+        check(site);
+        stored = await site.read();
+        try {
+          settings = siteSettings(b.site, stored.value.uploads || []);
+        } catch (e) {
+          if (e instanceof Invalid) throw new AccessError(400, "backup-site");
+          throw e;
+        }
+      }
+      data.grants = grants;
+      if (guide) data.guide = guide;
+      await save();
+      if (settings) {
+        const { uploads, ...rest } = settings;
+        await site.write({ settings: rest, uploads }, stored.etag);
+      }
+      break;
+    }
     case "admin/issue": {
       check(current() && Object.keys(data.grants).length < 500, 409);
       const from = localTime(body.start),

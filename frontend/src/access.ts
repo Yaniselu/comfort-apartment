@@ -57,7 +57,7 @@ type Dashboard = {
   site?: Settings | null;
   uploads?: Upload[];
 };
-type Tab = "codes" | "guide" | "reviews" | "photos" | "settings";
+type Tab = "codes" | "guide" | "content" | "reviews" | "photos" | "settings";
 // Each apartment field holds one text per site language while editing.
 type Editing = Record<(typeof fields)[number][0], Partial<Record<string, string>>>;
 // datetime-local value in the browser's time zone (the host is in Romania).
@@ -115,6 +115,8 @@ async function post<T>(
 @Component({
   imports: [Icon, FormsModule, MapLinks, Rules],
   templateUrl: "./check-in.html",
+  styleUrl: "./check-in.css",
+  encapsulation: ViewEncapsulation.None,
 })
 export class CheckIn implements OnDestroy {
   ui = inject(Ui);
@@ -123,6 +125,23 @@ export class CheckIn implements OnDestroy {
   booking = inject(Ui).booking;
   private site = inject(Site);
   photo = computed(() => photoUrl(this.site.settings().checkinPhoto));
+  say = this.site.say;
+  checklist = computed(() => this.site.settings().checklist);
+  // Ticked items of the check-out list, kept only while the guide is open.
+  done = signal(new Set<number>());
+  allDone = computed(() => this.checklist().length > 0 && this.done().size >= this.checklist().length);
+  tick(i: number) {
+    const next = new Set(this.done());
+    if (!next.delete(i)) next.add(i);
+    this.done.set(next);
+  }
+  encode = encodeURIComponent;
+  leaveMessage() {
+    return this.t(
+      "Bună! Am plecat din Comfort Apartment și am bifat lista de plecare. Mulțumesc pentru sejur!",
+      "Hi! I have left Comfort Apartment and ticked off the check-out list. Thank you for the stay!",
+    );
+  }
   fmt = fmt;
   input = "";
   show = signal(false);
@@ -228,6 +247,7 @@ export class CheckIn implements OnDestroy {
   lock() {
     this.generation++;
     this.guest.set(null);
+    this.done.set(new Set());
     this.secret = "";
     this.input = "";
     this.show.set(false);
@@ -273,6 +293,7 @@ export class Admin implements OnDestroy {
   sections: { id: Tab; icon: IconName; ro: string; en: string }[] = [
     { id: "codes", icon: "key", ro: "Coduri", en: "Codes" },
     { id: "guide", icon: "house", ro: "Apartament", en: "Apartment" },
+    { id: "content", icon: "info", ro: "Conținut", en: "Content" },
     { id: "reviews", icon: "star", ro: "Recenzii", en: "Reviews" },
     { id: "photos", icon: "images", ro: "Poze", en: "Photos" },
     { id: "settings", icon: "clock", ro: "Setări", en: "Settings" },
@@ -436,6 +457,11 @@ export class Admin implements OnDestroy {
                           "Datele salvate au fost criptate cu alt APP_KEY. Pune înapoi cheia veche sau șterge fișierul comfort/guide-v1.enc din Vercel Blob.",
                           "Stored data was encrypted with another APP_KEY. Restore the old key or delete comfort/guide-v1.enc from Vercel Blob.",
                         )
+                      : e === "backup-site"
+                        ? this.t(
+                            "Copia folosește poze care nu mai există pe server. Încarcă-le din nou sau alege altă copie.",
+                            "The backup uses photos that are no longer on the server. Upload them again or choose another backup.",
+                          )
                       : e === "storage"
                         ? this.t(
                             "Nu pot accesa Vercel Blob. Verifică dacă spațiul Blob privat este conectat la proiect pentru Production.",

@@ -3,7 +3,7 @@ import { FormsModule } from "@angular/forms";
 import { Ui, Icon, languages } from "./shared";
 import { rooms, photos } from "./photos";
 import { Lang, Review, Translated } from "./reviews-data";
-import { Site, Settings, Category, categoryNames, defaults, photoUrl, roomName } from "./site";
+import { Site, Settings, Category, Item, Text, categoryNames, defaults, photoUrl, roomName, iconChoices } from "./site";
 
 export type Upload = { key: string; added: string };
 export type Host = {
@@ -12,7 +12,7 @@ export type Host = {
   signOut(): void;
   stored(site: Settings, uploads: Upload[]): void;
 };
-type Section = "reviews" | "photos" | "settings";
+type Section = "content" | "reviews" | "photos" | "settings";
 type Where = { kind: "hero" | "gallery" | "checkin" | "missing"; index?: number };
 
 // Countries offered for a guest, shown by name in the admin's language.
@@ -78,6 +78,22 @@ export class AdminSite {
   confirm = signal("");
   picker = viewChild<ElementRef<HTMLDialogElement>>("picker");
   account = { username: "", current: "", next: "", again: "" };
+  // Language being edited in the Content section.
+  clang = signal<Lang>("ro");
+  iconChoices = iconChoices;
+  bookingInput = "";
+  iconNames: Record<string, [string, string]> = {
+    ban: ["Interzis", "Not allowed"], cigarette: ["Fumat", "Smoking"], pet: ["Animale", "Pets"],
+    moon: ["Liniște / noapte", "Quiet / night"], clock: ["Ceas", "Clock"], door: ["Ușă / balcon", "Door / balcony"],
+    key: ["Cheie", "Key"], parking: ["Parcare", "Parking"], wifi: ["Wi-Fi", "Wi-Fi"], bed: ["Pat", "Bed"],
+    tv: ["Televizor", "TV"], fridge: ["Frigider", "Fridge"], coffee: ["Cafea", "Coffee"], bath: ["Baie", "Bathroom"],
+    sofa: ["Canapea", "Sofa"], size: ["Suprafață", "Size"], heat: ["Încălzire", "Heating"], shirt: ["Haine / călcat", "Clothes / iron"],
+    car: ["Mașină", "Car"], check: ["Bifă", "Tick"], info: ["Informație", "Info"], phone: ["Telefon", "Phone"],
+    pin: ["Locație", "Location"], lock: ["Lacăt", "Lock"], star: ["Stea", "Star"], calendar: ["Calendar", "Calendar"],
+    food: ["Bucătărie", "Kitchen"], shopping: ["Cumpărături", "Shopping"], images: ["Poze", "Photos"], house: ["Casă", "House"],
+    language: ["Limbi", "Languages"], bus: ["Autobuz", "Bus"], train: ["Tren", "Train"], plane: ["Avion", "Plane"],
+    sun: ["Soare", "Sun"], map: ["Hartă", "Map"], bell: ["Clopoțel", "Bell"],
+  };
   countryList = computed(() => {
     const names = this.names("region");
     return countries.map((c) => ({ code: c, name: names(c) })).sort((a, b) => a.name.localeCompare(b.name));
@@ -85,10 +101,49 @@ export class AdminSite {
   photosAll = computed(() => [...builtin, ...this.files().map((f) => f.key)]);
 
   ngOnInit() {
-    this.draft = clone(this.saved() ?? defaults);
+    this.draft = clone({ ...defaults, ...(this.saved() ?? {}) });
     this.scores = Object.fromEntries(this.draft.rating.categories.map((c) => [c.key, c.score]));
     this.files.set(this.uploads());
     this.account.username = this.user();
+    this.bookingInput = `https://www.booking.com/hotel/${this.draft.booking}.html`;
+  }
+  // ── Content ────────────────────────────────────────────
+  addItem(list: Item[]) {
+    list.push({ icon: "check", text: {} });
+  }
+  addText(list: Text[]) {
+    list.push({});
+  }
+  // A text needs Romanian or English before it can be saved.
+  missing(t: Text) {
+    return !(t.ro?.trim() || t.en?.trim());
+  }
+  contentProblem() {
+    const d = this.draft;
+    if (this.missing(d.about)) return this.t("Descrierea apartamentului trebuie să aibă text în română sau engleză.", "The apartment description needs Romanian or English text.");
+    for (const list of [d.rules.map((r) => r.text), d.facilities.map((f) => f.text), d.checklist])
+      if (list.some((t) => this.missing(t))) return this.t("Fiecare rând trebuie să aibă text în română sau engleză (sau șterge rândul gol).", "Every row needs Romanian or English text (or remove the empty row).");
+    if (!this.bookingPath()) return this.t("Linkul Booking.com nu e valid. Copiază adresa paginii apartamentului de pe Booking.com.", "The Booking.com link is not valid. Copy your listing's address from Booking.com.");
+    return "";
+  }
+  // Accepts any address of the listing and keeps only the hotel part.
+  bookingPath() {
+    const m = this.bookingInput.trim().match(/^https:\/\/(?:www\.)?booking\.com\/hotel\/([a-z]{2})\/([a-z0-9][a-z0-9-]{2,99}?)(?:\.[a-z]{2}(?:-[a-z]{2})?)?\.html(?:[?#].*)?$/i);
+    return m ? `${m[1].toLowerCase()}/${m[2].toLowerCase()}` : "";
+  }
+  saveContent() {
+    if (this.contentProblem()) return;
+    const clean = (t: Text) => {
+      for (const k of Object.keys(t) as Lang[]) if (!t[k]?.trim()) delete t[k];
+      return t;
+    };
+    const d = this.draft;
+    clean(d.about);
+    d.rules.forEach((r) => clean(r.text));
+    d.facilities.forEach((f) => clean(f.text));
+    d.checklist.forEach(clean);
+    d.booking = this.bookingPath();
+    this.save(this.t("Conținutul a fost salvat", "Content saved"));
   }
   names(type: "region" | "language") {
     try {
@@ -121,7 +176,7 @@ export class AdminSite {
       this.draft = clone(r.site);
       this.files.set(r.uploads);
       // The public pages update straight away in this browser.
-      this.site.settings.set(r.site);
+      this.site.apply(r.site);
       this.host().stored(r.site, r.uploads);
       this.ui.notify(done);
     });
@@ -240,6 +295,48 @@ export class AdminSite {
     });
   }
 
+  // ── Backup ─────────────────────────────────────────────
+  restoreFile = signal<{ name: string; backup: unknown; stays: number; created: string } | null>(null);
+  exportBackup() {
+    this.host().perform(async () => {
+      const backup = await this.host().api<unknown>("export");
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `comfort-apartment-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      this.ui.notify(this.t("Copia a fost descărcată", "Backup downloaded"));
+    });
+  }
+  async chooseBackup(e: Event) {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = "";
+    this.restoreFile.set(null);
+    if (!file) return;
+    try {
+      if (file.size > 1_400_000) throw 0;
+      const backup = JSON.parse(await file.text());
+      if (backup?.format !== "comfort-apartment-backup" || !Array.isArray(backup.stays)) throw 0;
+      this.restoreFile.set({ name: file.name, backup, stays: backup.stays.length, created: String(backup.created || "") });
+    } catch {
+      this.ui.notify(this.t("Fișierul nu este o copie de siguranță a site-ului.", "This file is not a backup of the site."));
+    }
+  }
+  restore() {
+    const chosen = this.restoreFile();
+    if (!chosen) return;
+    this.host().perform(async () => {
+      await this.host().api("import", { backup: chosen.backup });
+      this.restoreFile.set(null);
+      this.ui.notify(this.t("Copia a fost restaurată. Se reîncarcă…", "Backup restored. Reloading…"));
+      setTimeout(() => location.reload(), 900);
+    });
+  }
   // ── Account ────────────────────────────────────────────
   accountProblem() {
     const a = this.account;
