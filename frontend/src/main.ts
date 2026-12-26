@@ -12,6 +12,7 @@ import {
 import { Home } from "./home";
 import { Places } from "./places";
 import { Ui, Icon, tabs, languages } from "./shared";
+import { Site, photoUrl } from "./site";
 import { Assistant } from "./assistant";
 import { startMotion } from "./motion";
 
@@ -49,8 +50,8 @@ import { startMotion } from "./motion";
             [href]="ui.booking()"
             target="_blank"
             rel="noopener noreferrer"
-            >{{ t("Rezervă", "Book") }}<i-co name="up" [s]="16"
-          /></a>
+            ><i-co name="calendar" [s]="16" />{{ t("Rezervă", "Book") }}</a
+          >
           <button
             class="btn white language"
             (click)="locale.showModal()"
@@ -206,8 +207,8 @@ import { startMotion } from "./motion";
         ><i-co name="key" class="tile" /><span
           ><strong>{{ t("Regulile apartamentului", "House rules") }}</strong
           ><small
-            >{{ t("Check-in de la", "Check-in from") }} 15:00 ·
-            {{ t("Check-out până la", "Check-out by") }} 11:00</small
+            >{{ t("Check-in de la", "Check-in from") }} {{ site.times().checkin }} ·
+            {{ t("Check-out până la", "Check-out by") }} {{ site.times().checkout }}</small
           ></span
         ></a
       >
@@ -230,6 +231,7 @@ import { startMotion } from "./motion";
 })
 class Root {
   ui = inject(Ui);
+  site = inject(Site);
   t = this.ui.t;
   tabs = tabs;
   page = signal("/");
@@ -312,11 +314,13 @@ class Root {
         >
       </div>
     </div>
-    <img src="/photos/w/25.webp" alt="" />
+    <img [src]="photo()" alt="" />
   </section>`,
 })
 class NotFound {
   t = inject(Ui).t;
+  private site = inject(Site);
+  photo = computed(() => photoUrl(this.site.settings().missingPhoto));
 }
 
 // Direct bad URLs receive our branded HTTP 404 document. Start its hash

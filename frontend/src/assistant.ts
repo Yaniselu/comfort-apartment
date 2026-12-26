@@ -8,6 +8,7 @@ import {
 } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { Ui, Icon } from "./shared";
+import { Site } from "./site";
 import type { Lang, Link } from "./brain";
 
 // The knowledge base loads only when someone opens the assistant.
@@ -128,6 +129,7 @@ type Part = { text: string; href?: string };
 })
 export class Assistant {
   ui = inject(Ui);
+  private site = inject(Site);
   t = this.ui.t;
   open = signal(false);
   busy = signal(false);
@@ -177,7 +179,14 @@ export class Assistant {
     setTimeout(() => {
       this.messages.set([
         ...history,
-        { role: "assistant", content: reply.text, links: reply.links },
+        {
+          role: "assistant",
+          // The answers mention the usual times; show the host's current ones.
+          content: reply.text
+            .replaceAll("15:00", this.site.times().checkin)
+            .replaceAll("11:00", this.site.times().checkout),
+          links: reply.links,
+        },
       ]);
       this.unknown.set(reply.topic === "unknown");
       this.busy.set(false);

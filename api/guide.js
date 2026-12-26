@@ -1,5 +1,6 @@
-import { get, put, BlobPreconditionFailedError } from "@vercel/blob";
+import { get, put, del, BlobPreconditionFailedError } from "@vercel/blob";
 import { AccessError, execute, guide } from "../server/stays.js";
+import { publicSite, uploadKey } from "../server/site.js";
 
 const filename = "comfort/guide-v1.enc";
 const store = {
@@ -27,6 +28,50 @@ const store = {
     }
   },
 };
+// Public site settings (times, reviews, photos) live in their own file, so
+// visitors can read them without touching the encrypted guest data.
+const siteFile = "comfort/site-v1.json";
+const photoPath = (key, thumb) => `comfort/photos/${key}${thumb ? "-t" : ""}`;
+const site = {
+  async read() {
+    const res = await get(siteFile, { access: "private", useCache: false });
+    if (!res) return { value: { settings: null, uploads: [] }, etag: undefined };
+    if (res.statusCode !== 200 || !res.blob.etag) throw new AccessError(503);
+    const value = JSON.parse(await new Response(res.stream).text());
+    return { value, etag: res.blob.etag };
+  },
+  async write(value, etag) {
+    try {
+      await put(siteFile, JSON.stringify(value), {
+        access: "private",
+        addRandomSuffix: false,
+        allowOverwrite: !!etag,
+        ...(etag ? { ifMatch: etag } : {}),
+        contentType: "application/json",
+      });
+    } catch (e) {
+      if (e instanceof BlobPreconditionFailedError) throw new AccessError(409);
+      throw e;
+    }
+  },
+  async putPhoto(key, photo, thumb) {
+    const options = { access: "private", addRandomSuffix: false };
+    await put(photoPath(key, false), photo.bytes, { ...options, contentType: photo.type });
+    await put(photoPath(key, true), thumb.bytes, { ...options, contentType: thumb.type });
+  },
+  async delPhoto(key) {
+    await del([photoPath(key, false), photoPath(key, true)]);
+  },
+};
+let cachedSite = { at: 0, body: null };
+async function publicSettings() {
+  // Each warm instance keeps a copy for a few seconds.
+  if (Date.now() - cachedSite.at < 5000) return cachedSite.body;
+  const { value } = await site.read();
+  const body = { site: value.settings ? publicSite(value.settings) : null };
+  cachedSite = { at: Date.now(), body };
+  return body;
+}
 // Keep the counters bounded within each warm function instance.
 let minute = 0;
 const counts = new Map();
@@ -73,7 +118,14 @@ const paths = new Set([
   "admin/revoke",
   "admin/block",
   "admin/logout",
+  "admin/guide-reset",
+  "admin/account",
+  "admin/site",
+  "admin/upload",
+  "admin/photo-remove",
 ]);
+// Most requests are tiny; settings and photos need more room.
+const bodyLimit = { "admin/site": 600_000, "admin/upload": 4_200_000 };
 function sameHost(origin, host) {
   try {
     return typeof host === "string" && new URL(origin).host === host;
@@ -91,6 +143,23 @@ export default async function handler(req, res) {
       return res
         .status(200)
         .json({ operator: process.env.PUBLIC_OPERATOR || "", tour: false });
+    if (route === "site" && req.method === "GET") {
+      const body = await publicSettings();
+      res.setHeader("Cache-Control", "public, max-age=0, s-maxage=20, stale-while-revalidate=120");
+      return res.status(200).json(body);
+    }
+    if (route === "photo" && req.method === "GET") {
+      const key = req.query.k;
+      if (typeof key !== "string" || !uploadKey.test(key)) throw new AccessError(404);
+      const file = await get(photoPath(key, req.query.t === "1"), { access: "private" });
+      if (!file || file.statusCode !== 200) throw new AccessError(404);
+      const bytes = Buffer.from(await new Response(file.stream).arrayBuffer());
+      const type = file.blob.contentType === "image/jpeg" ? "image/jpeg" : "image/webp";
+      res.setHeader("Content-Type", type);
+      res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+      res.setHeader("Content-Disposition", "inline");
+      return res.status(200).send(bytes);
+    }
     if (!paths.has(route)) throw new AccessError(404);
     if (req.method !== "POST") throw new AccessError(405);
     const site = req.headers["sec-fetch-site"];
@@ -104,7 +173,7 @@ export default async function handler(req, res) {
       throw new AccessError(415);
     // Some proxies forward the body without a Content-Length header.
     const length = req.headers["content-length"];
-    if (length !== undefined && !(Number(length) <= 32768))
+    if (length !== undefined && !(Number(length) <= (bodyLimit[route] || 32768)))
       throw new AccessError(413);
     limit(
       route,
@@ -118,9 +187,12 @@ export default async function handler(req, res) {
       key: appKey(process.env.APP_KEY),
       password: process.env.ADMIN_PASSWORD?.trim(),
       fixedGuide: fixedGuide(),
+      site,
     });
+    if (route === "admin/site") cachedSite.at = 0;
     return res.status(200).json(result);
   } catch (e) {
+    res.setHeader("Cache-Control", "private, no-store");
     const status =
       e instanceof AccessError
         ? e.status

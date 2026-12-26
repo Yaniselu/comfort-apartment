@@ -1,6 +1,7 @@
 import { Component, ElementRef, computed, inject, input, signal, viewChild } from "@angular/core";
 import { Ui, Icon } from "./shared";
-import { rating, Lang, Review, Translated } from "./reviews-data";
+import { Lang, Review, Translated } from "./reviews-data";
+import { Site, categoryNames, scoreLabel } from "./site";
 
 // Flags we already ship, by country code.
 const flags: Record<string, string> = { BG: "bg", RO: "ro", ES: "es", GB: "gb", GR: "gr", PT: "pt", RS: "rs" };
@@ -12,29 +13,31 @@ const flags: Record<string, string> = { BG: "bg", RO: "ro", ES: "es", GB: "gb", 
   selector: "ca-reviews",
   imports: [Icon],
   template: `
-    @if (rating.score || rating.reviews.length) {
+    @if (rating().score || rating().reviews.length) {
       <section class="reviews" [attr.aria-label]="t('Recenzii', 'Reviews')">
         <div class="section-title">
           <h2><i-co name="star" [s]="22" />{{ t("Ce spun oaspeții", "What guests say") }}</h2>
           <small class="rv-source">{{ t("Recenzii verificate pe Booking.com", "Verified reviews on Booking.com") }}</small>
         </div>
         <div class="rv-layout">
-          <aside class="panel rv-score" [class.rv-plain]="!rating.score">
-            @if (rating.score) {
-              <div class="rv-ring" [style.--v]="rating.score / 10">
+          <aside class="panel rv-score" [class.rv-plain]="!rating().score">
+            @if (rating().score; as total) {
+              <div class="rv-ring" [style.--v]="total / 10">
                 <svg viewBox="0 0 120 120" aria-hidden="true">
                   <circle class="rv-ring-bg" cx="60" cy="60" r="52" />
                   <circle class="rv-ring-fg" cx="60" cy="60" r="52" pathLength="100" />
                 </svg>
-                <span class="rv-number">{{ score(rating.score) }}</span>
+                <span class="rv-number">{{ score(total) }}</span>
               </div>
               <div class="rv-summary">
-                <strong>{{ t(rating.label.ro, rating.label.en) }}</strong>
-                <small>{{ rating.count }} {{ t("recenzii", "reviews") }}</small>
+                <strong>{{ t(rating().label[0], rating().label[1]) }}</strong>
+                @if (rating().count) {
+                  <small>{{ rating().count }} {{ rating().count === 1 ? t("recenzie", "review") : t("recenzii", "reviews") }}</small>
+                }
               </div>
-              @if (rating.categories.length) {
+              @if (rating().categories.length) {
                 <ul class="rv-bars">
-                  @for (c of rating.categories; track c.en; let i = $index) {
+                  @for (c of rating().categories; track c.en; let i = $index) {
                     <li [style.--v]="c.score / 10" [style.--i]="i">
                       <span>{{ t(c.ro, c.en) }}</span>
                       <b>{{ score(c.score) }}</b>
@@ -56,16 +59,16 @@ const flags: Record<string, string> = { BG: "bg", RO: "ro", ES: "es", GB: "gb", 
               </div>
             }
             <a class="btn rv-book" [href]="ui.booking()" target="_blank" rel="noopener noreferrer">
-              {{ t("Rezervă pe Booking.com", "Book on Booking.com") }}<i-co name="up" [s]="18" />
+              <i-co name="calendar" [s]="18" />{{ t("Rezervă pe Booking.com", "Book on Booking.com") }}
             </a>
             <a class="rv-all" [href]="ui.booking() + '#tab-reviews'" target="_blank" rel="noopener noreferrer">
               {{ t("Toate recenziile pe Booking.com", "All reviews on Booking.com") }}
             </a>
           </aside>
-          @if (rating.reviews.length) {
+          @if (rating().reviews.length) {
             <div class="rv-row">
-              <div class="rv-track" [class.single]="rating.reviews.length === 1" #track (scroll)="onScroll()">
-                @for (r of rating.reviews; track r.name + r.reviewed; let i = $index) {
+              <div class="rv-track" [class.single]="rating().reviews.length === 1" #track (scroll)="onScroll()">
+                @for (r of rating().reviews; track r.name + r.reviewed; let i = $index) {
                   <article class="rv-card" [style.--i]="i" [attr.lang]="shown(r, i) === 'sr' ? 'sr-Latn' : shown(r, i)">
                     <span class="rv-quote" aria-hidden="true">“</span>
                     <div class="rv-by">
@@ -114,7 +117,7 @@ const flags: Record<string, string> = { BG: "bg", RO: "ro", ES: "es", GB: "gb", 
                   </article>
                 }
               </div>
-              @if (rating.reviews.length > 1) {
+              @if (rating().reviews.length > 1) {
                 <div class="rv-nav">
                   <button type="button" class="round white" [disabled]="atStart()" (click)="move(-1)" [attr.aria-label]="t('Înapoi', 'Previous')">
                     <i-co name="left" />
@@ -135,7 +138,22 @@ const flags: Record<string, string> = { BG: "bg", RO: "ro", ES: "es", GB: "gb", 
 export class Reviews {
   ui = inject(Ui);
   t = this.ui.t;
-  rating = rating;
+  private site = inject(Site);
+  rating = computed(() => {
+    const s = this.site.settings();
+    const score = s.rating.score;
+    return {
+      score,
+      count: s.rating.count,
+      label: score ? scoreLabel(score) : ["", ""],
+      categories: s.rating.categories.map((c) => ({
+        ro: categoryNames[c.key][0],
+        en: categoryNames[c.key][1],
+        score: c.score,
+      })),
+      reviews: s.reviews,
+    };
+  });
   compact = input(false);
   lang = computed(() => this.ui.lang() as Lang);
   private locale = computed(() => ({ en: "en-GB", sr: "sr-Latn" })[this.lang() as "en" | "sr"] ?? this.lang());
@@ -149,7 +167,7 @@ export class Reviews {
     return this.original().has(i) ? r.original : this.lang();
   }
   text(value: Translated, r: Review, i: number) {
-    return value[this.shown(r, i)] || value[r.original];
+    return value[this.shown(r, i)] || value[r.original] || "";
   }
   toggle(i: number) {
     const next = new Set(this.original());
@@ -191,7 +209,7 @@ export class Reviews {
   long(r: Review, i: number) {
     const good = r.good ? this.text(r.good, r, i).length : 0;
     const bad = r.bad ? this.text(r.bad, r, i).length : 0;
-    return rating.reviews.length > 1 && good + bad > 260;
+    return this.rating().reviews.length > 1 && good + bad > 260;
   }
   move(dir: number) {
     const el = this.track()?.nativeElement;

@@ -3,14 +3,18 @@ import {
   Component,
   inject,
   signal,
+  computed,
   OnDestroy,
   HostListener,
   ViewChild,
   ElementRef,
+  ViewEncapsulation,
 } from "@angular/core";
 import { guestMessage, MessageLang } from "./guest-message";
 import { FormsModule } from "@angular/forms";
-import { Ui, Icon, MapLinks, languages } from "./shared";
+import { Ui, Icon, MapLinks, languages, IconName } from "./shared";
+import { Site, Settings, photoUrl } from "./site";
+import { AdminSite, Host, Upload } from "./admin-site";
 
 const fields = [
   ["address", "Adresa pentru navigație", "Address for navigation", "pin"],
@@ -44,15 +48,27 @@ type Stay = {
   code?: string;
 };
 type Guest = { guide: Shown; expires: string; remainingSeconds: number };
-type Dashboard = { guide: Shown | null; stays: Stay[]; fixed?: boolean };
+type Dashboard = {
+  guide: Shown | null;
+  stays: Stay[];
+  fixed?: boolean;
+  custom?: boolean;
+  user?: string;
+  site?: Settings | null;
+  uploads?: Upload[];
+};
+type Tab = "codes" | "guide" | "reviews" | "photos" | "settings";
+// Each apartment field holds one text per site language while editing.
+type Editing = Record<(typeof fields)[number][0], Partial<Record<string, string>>>;
 // datetime-local value in the browser's time zone (the host is in Romania).
 function local(d: Date) {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
-function at(day: Date, hour: number) {
+function at(day: Date, time: number | string) {
   const d = new Date(day);
-  d.setHours(hour, 0, 0, 0);
+  const [h, m] = typeof time === "number" ? [time, 0] : time.split(":").map(Number);
+  d.setHours(h, m || 0, 0, 0);
   return d;
 }
 type Issued = { stay: Stay; code: string };
@@ -105,6 +121,8 @@ export class CheckIn implements OnDestroy {
   t = this.ui.t;
   fields = fields;
   booking = inject(Ui).booking;
+  private site = inject(Site);
+  photo = computed(() => photoUrl(this.site.settings().checkinPhoto));
   fmt = fmt;
   input = "";
   show = signal(false);
@@ -228,7 +246,13 @@ export class CheckIn implements OnDestroy {
   }
 }
 
-@Component({ imports: [Icon, FormsModule], templateUrl: "./admin.html" })
+@Component({
+  imports: [Icon, FormsModule, AdminSite],
+  templateUrl: "./admin.html",
+  // Admin-only styles load with this page, not with the public site.
+  styleUrl: "./admin.css",
+  encapsulation: ViewEncapsulation.None,
+})
 export class Admin implements OnDestroy {
   ui = inject(Ui);
   t = this.ui.t;
@@ -243,10 +267,42 @@ export class Admin implements OnDestroy {
   message = signal("");
   state = signal<Dashboard | null>(null);
   edit = signal(false);
-  guide = {} as Guide;
+  guide = {} as Editing;
+  glang = signal("ro");
+  tab = signal<Tab>("codes");
+  sections: { id: Tab; icon: IconName; ro: string; en: string }[] = [
+    { id: "codes", icon: "key", ro: "Coduri", en: "Codes" },
+    { id: "guide", icon: "house", ro: "Apartament", en: "Apartment" },
+    { id: "reviews", icon: "star", ro: "Recenzii", en: "Reviews" },
+    { id: "photos", icon: "images", ro: "Poze", en: "Photos" },
+    { id: "settings", icon: "clock", ro: "Setări", en: "Settings" },
+  ];
+  host: Host = {
+    perform: (action) => this.perform(action),
+    api: (path, data) => this.api(path, data),
+    signOut: () => this.clear(),
+    stored: (site, uploads) => this.state.update((s) => s && { ...s, site, uploads }),
+  };
+  go(tab: Tab) {
+    this.tab.set(tab);
+    this.message.set("");
+    this.confirm.set("");
+    if (tab !== "guide") this.edit.set(false);
+  }
+  resetGuide() {
+    const id = this.generation;
+    this.perform(async () => {
+      const dashboard = await this.api<Dashboard>("guide-reset");
+      if (id !== this.generation) return;
+      this.state.set(dashboard);
+      this.confirm.set("");
+      this.ui.notify(this.t("Datele din server au fost restaurate", "Server details restored"));
+    });
+  }
   issued = signal<Issued | null>(null);
-  start = local(at(new Date(), 15));
-  end = local(at(new Date(Date.now() + 86400000), 11));
+  site = inject(Site);
+  start = local(at(new Date(), this.site.times().checkin));
+  end = local(at(new Date(Date.now() + 86400000), this.site.times().checkout));
   label = "";
   confirm = signal("");
   nightsOptions = [1, 2, 3, 5, 7];
@@ -258,8 +314,8 @@ export class Admin implements OnDestroy {
     );
   }
   setNights(n: number) {
-    const a = new Date(this.start || local(at(new Date(), 15)));
-    this.end = local(at(new Date(a.getTime() + n * 86400000), 11));
+    const a = new Date(this.start || local(at(new Date(), this.site.times().checkin)));
+    this.end = local(at(new Date(a.getTime() + n * 86400000), this.site.times().checkout));
   }
   status(s: Stay) {
     if (s.blocked) return "blocked";
@@ -406,18 +462,24 @@ export class Admin implements OnDestroy {
       const state = await this.api<Dashboard>("dashboard");
       if (id !== this.generation) return;
       this.state.set(state);
+      this.tab.set(state.guide ? "codes" : "guide");
       this.beginEdit();
-      this.edit.set(!state.guide && !state.fixed);
+      this.edit.set(!state.guide);
     });
   }
   api<T>(path: string, data: unknown = {}) {
     return post<T>("admin/" + path, data, this.token);
   }
   beginEdit() {
-    this.guide = {
-      ...Object.fromEntries(fields.map((f) => [f[0], ""])),
-      ...(this.state()?.guide as Guide | null),
-    } as Guide;
+    const g = this.state()?.guide;
+    // A single text (from GUIDE_JSON) becomes the Romanian and English text.
+    this.guide = Object.fromEntries(
+      fields.map((f) => {
+        const v = g?.[f[0]];
+        return [f[0], typeof v === "string" ? (v ? { ro: v, en: v } : {}) : { ...(v || {}) }];
+      }),
+    ) as Editing;
+    this.glang.set("ro");
     this.edit.set(true);
     this.issued.set(null);
     this.message.set("");
@@ -470,7 +532,8 @@ export class Admin implements OnDestroy {
     this.token = "";
     this.state.set(null);
     this.edit.set(false);
-    this.guide = {} as Guide;
+    this.guide = {} as Editing;
+    this.tab.set("codes");
     this.issued.set(null);
     this.password = "";
     clearTimeout(this.timer);

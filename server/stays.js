@@ -5,8 +5,10 @@ import {
   timingSafeEqual,
   randomBytes,
   randomUUID,
+  scryptSync,
 } from "node:crypto";
 import { Temporal } from "@js-temporal/polyfill";
+import { siteSettings, publicSite, uploadKey, Invalid } from "./site.js";
 
 export class AccessError extends Error {
   constructor(status, reason) {
@@ -90,6 +92,43 @@ function localized(value, max) {
   }
   return String(value ?? "").trim();
 }
+// Text saved from the admin page: one text per site language for each field.
+export function edited(body) {
+  check(body && typeof body === "object" && !Array.isArray(body));
+  check(Object.keys(body).every((k) => k in limits));
+  const out = {};
+  for (const [name, max] of Object.entries(limits)) {
+    const value = body[name];
+    if (typeof value === "string") {
+      check(value.length <= max);
+      out[name] = value.trim();
+    } else if (value && typeof value === "object" && !Array.isArray(value)) {
+      const text = {};
+      for (const code of locales) {
+        const v = value[code];
+        check(v === undefined || v === null || typeof v === "string");
+        if (typeof v === "string" && v.trim()) {
+          check(v.length <= max);
+          text[code] = v.trim();
+        }
+      }
+      out[name] = text;
+    } else check(value === undefined || value === null);
+    const v = out[name];
+    const filled = typeof v === "string" ? !!v : !!(v && (v.ro || v.en));
+    if (!filled) out[name] = "";
+    check(name === "notes" || filled);
+  }
+  return out;
+}
+// Admin password chosen on the admin page, kept only as a salted scrypt hash.
+function hashPassword(text, salt = randomBytes(16).toString("hex")) {
+  return { salt, hash: scryptSync(text, salt, 32, { N: 16384, r: 8, p: 1 }).toString("hex") };
+}
+function samePassword(stored, text) {
+  const { hash } = hashPassword(text, stored.salt);
+  return timingSafeEqual(Buffer.from(hash, "hex"), Buffer.from(stored.hash, "hex"));
+}
 export function guide(body, partial = false) {
   if (partial) {
     const out = Object.fromEntries(
@@ -120,6 +159,7 @@ export async function execute({
   key,
   password,
   fixedGuide = null,
+  site = null,
   now = Date.now(),
 }) {
   // Distinct reasons let the admin page explain a deployment mistake.
@@ -132,11 +172,11 @@ export async function execute({
     throw new AccessError(503, "admin-password");
   check(body && typeof body === "object" && !Array.isArray(body));
   if (route === "login") {
-    check(typeof body.password === "string" && body.password.length <= 128);
     check(
-      matches(digest(password), body.password.trim()) &&
+      typeof body.password === "string" &&
+        body.password.length <= 128 &&
         typeof body.username === "string" &&
-        body.username.trim().toLowerCase() === "admin",
+        body.username.length <= 64,
       401,
     );
   } else if (route === "unlock") {
@@ -166,12 +206,16 @@ export async function execute({
     // The stored snapshot was written with a different APP_KEY.
     throw new AccessError(503, "app-key-mismatch");
   }
-  // Apartment details set once on the server (GUIDE_JSON) win over the stored copy.
-  if (fixedGuide) data.guide = fixedGuide;
+  // Details edited on the admin page win; GUIDE_JSON is the starting point
+  // and comes back when the host resets them.
+  const current = () => data.guide || fixedGuide;
+  // A password set on the admin page applies until ADMIN_PASSWORD is changed
+  // in Vercel, which is how a forgotten password is recovered.
+  const account =
+    data.admin && data.admin.env === digest(password) ? data.admin : null;
   const save = async () => {
     try {
-      const saved = fixedGuide ? { ...data, guide: null } : data;
-    await store.write(encrypt(saved, key), snap?.etag);
+      await store.write(encrypt(data, key), snap?.etag);
     } catch (e) {
       if (e instanceof AccessError) throw e;
       console.error("guide storage write", e?.name, e?.message);
@@ -186,6 +230,11 @@ export async function execute({
     }
   }
   if (route === "login") {
+    const user = body.username.trim().toLowerCase();
+    const ok = account
+      ? user === account.user && samePassword(account, body.password)
+      : user === "admin" && matches(digest(password), body.password.trim());
+    check(ok, 401);
     const token = randomBytes(32).toString("base64url");
     data.session = { hash: digest("Bearer " + token), expires: now + 900000 };
     await save();
@@ -199,11 +248,11 @@ export async function execute({
         !stay.blocked &&
         opens(stay.start) <= now &&
         now < Date.parse(stay.end) &&
-        data.guide,
+        current(),
       401,
     );
     return {
-      guide: data.guide,
+      guide: current(),
       expires: stay.end,
       remainingSeconds: Math.floor((Date.parse(stay.end) - now) / 1000),
     };
@@ -222,12 +271,75 @@ export async function execute({
       await save();
       return null;
     case "admin/guide":
-      check(!fixedGuide, 409);
-      data.guide = guide(body);
+      data.guide = edited(body);
       dirty = true;
       break;
+    case "admin/guide-reset":
+      check(fixedGuide, 409);
+      data.guide = null;
+      dirty = true;
+      break;
+    case "admin/account": {
+      check(
+        typeof body.current === "string" &&
+          body.current.length <= 128 &&
+          typeof body.next === "string" &&
+          typeof body.username === "string",
+      );
+      const ok = account
+        ? samePassword(account, body.current)
+        : matches(digest(password), body.current.trim());
+      check(ok, 403);
+      const user = body.username.trim().toLowerCase();
+      check(/^[a-z0-9._-]{3,32}$/.test(user));
+      check(body.next.length >= 10 && body.next.length <= 128 && body.next.trim() === body.next);
+      data.admin = { user, ...hashPassword(body.next), env: digest(password) };
+      // Every open admin session ends; the host signs in again.
+      data.session = null;
+      await save();
+      return null;
+    }
+    case "admin/site": {
+      check(site);
+      const stored = await site.read();
+      let settings;
+      try {
+        settings = siteSettings(body, stored.value.uploads || []);
+      } catch (e) {
+        if (e instanceof Invalid) throw new AccessError(400);
+        throw e;
+      }
+      const { uploads, ...rest } = settings;
+      await site.write({ settings: rest, uploads }, stored.etag);
+      return { site: publicSite(rest), uploads };
+    }
+    case "admin/upload": {
+      check(site);
+      check(typeof body.photo === "string" && typeof body.thumb === "string");
+      const photo = picture(body.photo, 3_000_000);
+      const thumb = picture(body.thumb, 400_000);
+      const stored = await site.read();
+      const uploads = stored.value.uploads || [];
+      check(uploads.length < 80, 409);
+      const name = "u-" + randomUUID();
+      await site.putPhoto(name, photo, thumb);
+      uploads.push({ key: name, added: new Date(now).toISOString() });
+      await site.write({ ...stored.value, uploads }, stored.etag);
+      return { key: name, uploads };
+    }
+    case "admin/photo-remove": {
+      check(site && typeof body.key === "string" && uploadKey.test(body.key));
+      const stored = await site.read();
+      const settings = stored.value.settings;
+      // A photo still shown somewhere on the site cannot be removed.
+      check(!settings || !JSON.stringify(publicSite(settings)).includes(body.key), 409);
+      const uploads = (stored.value.uploads || []).filter((u) => u.key !== body.key);
+      await site.write({ ...stored.value, uploads }, stored.etag);
+      await site.delPhoto(body.key);
+      return { uploads };
+    }
     case "admin/issue": {
-      check(data.guide && Object.keys(data.grants).length < 500, 409);
+      check(current() && Object.keys(data.grants).length < 500, 409);
       const from = localTime(body.start),
         to = localTime(body.end);
       check(from < to && to > now && to <= now + 1095 * 86400000);
@@ -276,11 +388,28 @@ export async function execute({
       throw new AccessError(404);
   }
   if (dirty) await save();
+  const stored = site ? await site.read() : null;
   return {
-    guide: data.guide,
+    guide: current(),
     fixed: !!fixedGuide,
+    custom: !!data.guide,
+    user: account ? account.user : "admin",
+    site: stored?.value.settings ? publicSite(stored.value.settings) : null,
+    uploads: stored?.value.uploads || [],
     stays: Object.values(data.grants).sort((a, b) =>
       a.start.localeCompare(b.start),
     ),
   };
+}
+
+// An uploaded picture, already resized in the admin's browser. Only WebP and
+// JPEG are accepted, recognised by their first bytes, not by what the client says.
+function picture(base64, max) {
+  check(base64.length <= Math.ceil((max * 4) / 3) + 4 && /^[A-Za-z0-9+/]+=*$/.test(base64), 413);
+  const bytes = Buffer.from(base64, "base64");
+  check(bytes.length > 64 && bytes.length <= max);
+  if (bytes.toString("latin1", 0, 4) === "RIFF" && bytes.toString("latin1", 8, 12) === "WEBP")
+    return { bytes, type: "image/webp" };
+  check(bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff);
+  return { bytes, type: "image/jpeg" };
 }

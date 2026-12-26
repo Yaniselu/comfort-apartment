@@ -1870,6 +1870,20 @@ const rows: [string, string, string, string, string, string][] = [
   ["nights", "нощувки", "noches", "noites", "noći", "νύχτες"],
   ["Show translation", "Покажи превода", "Mostrar traducción", "Mostrar tradução", "Prikaži prevod", "Εμφάνιση μετάφρασης"],
   ["See original", "Виж оригинала", "Ver original", "Ver original", "Pogledaj original", "Δείτε το πρωτότυπο"],
+  ["review", "отзив", "reseña", "avaliação", "recenzija", "κριτική"],
+  ["Exceptional", "Изключително", "Excepcional", "Excecional", "Izuzetno", "Εξαιρετικό"],
+  ["Superb", "Превъзходно", "Fantástico", "Soberbo", "Vrhunski", "Θαυμάσιο"],
+  ["Fabulous", "Невероятно", "Fabuloso", "Fabuloso", "Fantastično", "Υπέροχο"],
+  ["Very good", "Много добро", "Muy bien", "Muito bom", "Vrlo dobro", "Πολύ καλό"],
+  ["Good", "Добро", "Bien", "Bom", "Dobro", "Καλό"],
+  ["Pleasant", "Приятно", "Agradable", "Agradável", "Prijatno", "Ευχάριστο"],
+  ["Cleanliness", "Чистота", "Limpieza", "Limpeza", "Čistoća", "Καθαριότητα"],
+  ["Comfort", "Комфорт", "Confort", "Conforto", "Udobnost", "Άνεση"],
+  ["Facilities", "Удобства", "Instalaciones y servicios", "Comodidades", "Sadržaji", "Παροχές"],
+  ["Value for money", "Съотношение цена/качество", "Relación calidad-precio", "Relação qualidade/preço", "Odnos cene i kvaliteta", "Σχέση ποιότητας/τιμής"],
+  ["Location", "Местоположение", "Ubicación", "Localização", "Lokacija", "Τοποθεσία"],
+  ["Staff", "Персонал", "Personal", "Funcionários", "Osoblje", "Προσωπικό"],
+  ["Free WiFi", "Безплатен WiFi", "WiFi gratis", "Wi-Fi gratuito", "Besplatan WiFi", "Δωρεάν WiFi"],
 ];
 for (const [key, bg, es, pt, sr, el] of rows)
   dictionary.set(key, { bg, es, pt, sr, el });

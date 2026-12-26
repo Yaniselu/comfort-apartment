@@ -3,8 +3,9 @@
 // exactly as shown; the other languages are faithful translations.
 export type Lang = "ro" | "en" | "bg" | "es" | "pt" | "sr" | "el";
 type Text = { ro: string; en: string };
-export type Translated = Record<Lang, string>;
+export type Translated = Partial<Record<Lang, string>>;
 export type Review = {
+  id?: string;
   name: string;
   country: string; // ISO 3166 code, shown in the visitor's language
   original: Lang; // the language the guest wrote in

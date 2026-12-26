@@ -6,11 +6,11 @@
       (click)="open(current())"
     >
       <img
-        [src]="'/photos/w/'+current().id+'.webp'"
+        [src]="current().src"
         [alt]="t(current().ro,current().en)"
       />
       <span class="badge glass"
-        ><i-co name="images" [s]="16" />{{photos.length}}
+        ><i-co name="images" [s]="16" />{{photos().length}}
         {{t("fotografii","photos")}}</span
       >
       <i-co name="expand" class="round glass" />
@@ -22,7 +22,7 @@
       <button class="btn" [class.dark]="!filter()" (click)="change('')">
         {{t('Toate','All')}}
       </button>
-      @for(r of rooms;track r.file){
+      @for(r of usedRooms();track r.file){
       <button
         class="btn"
         [class.dark]="filter()===r.file"
@@ -33,11 +33,11 @@
       }
     </div>
     <div class="thumbs">
-      @for(p of visible();track p.id){
+      @for(p of visible();track p.key){
       <button (click)="open(p)" [class.chosen]="current()===p">
         <img
           loading="lazy"
-          [src]="'/photos/thumbs/'+p.id+'.webp'"
+          [src]="p.thumb"
           [alt]="t(p.ro,p.en)"
         />
       </button>
@@ -105,9 +105,7 @@
         [href]="booking()"
         target="_blank"
         rel="noopener noreferrer"
-        >{{t('Rezervă pe Booking.com','Book on Booking.com')}}
-        <i-co name="up" [s]="18"
-      /></a>
+        ><i-co name="calendar" [s]="18" />{{t('Rezervă pe Booking.com','Book on Booking.com')}}</a>
     </div>
   </section>
 </section>
@@ -123,7 +121,7 @@
 >
   <div class="zoom-window" [class.zoomed]="zoom()">
     <img
-      [src]="'/photos/w/'+current().id+'.webp'"
+      [src]="current().src"
       [alt]="t(current().ro,current().en)"
       (dblclick)="zoom.set(!zoom())"
     />

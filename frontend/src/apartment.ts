@@ -5,12 +5,15 @@ import {
   computed,
   inject,
   signal,
+  effect,
+  untracked,
   viewChild,
   ElementRef,
 } from "@angular/core";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { Ui, Icon, IconName } from "./shared";
-import { rooms, photos } from "./photos";
+import { rooms } from "./photos";
+import { Site, photoUrl } from "./site";
 
 export const facilities: { icon: IconName; ro: string; en: string }[] = [
   {
@@ -69,18 +72,26 @@ export const facilities: { icon: IconName; ro: string; en: string }[] = [
 export class Apartment {
   t = inject(Ui).t;
 
-  rooms = rooms;
+  usedRooms = computed(() => rooms.filter((r) => this.photos().some((p) => p.room === r.file)));
   booking = inject(Ui).booking;
   facilities = facilities;
   viewer = viewChild.required<ElementRef<HTMLDialogElement>>("viewer");
-  photos = photos;
+  private site = inject(Site);
+  photos = computed(() =>
+    this.site.settings().gallery.map((g, i) => ({
+      ...g,
+      key: i + g.photo,
+      src: photoUrl(g.photo),
+      thumb: photoUrl(g.photo, true),
+    })),
+  );
   filter = signal<string>(
     inject(ActivatedRoute).snapshot.queryParamMap.get("camera") || "",
   );
   visible = computed(() =>
-    this.photos.filter((p) => !this.filter() || p.room === this.filter()),
+    this.photos().filter((p) => !this.filter() || p.room === this.filter()),
   );
-  current = signal(this.visible()[0] || this.photos[0]);
+  current = signal(this.visible()[0] || this.photos()[0]);
   panel = signal(0);
   zoom = signal(false);
   touch = 0;
@@ -88,12 +99,19 @@ export class Apartment {
   position = computed(() => this.visible().indexOf(this.current()) + 1);
   change(value: string) {
     this.filter.set(value);
-    this.current.set(this.visible()[0] || this.photos[0]);
+    this.current.set(this.visible()[0] || this.photos()[0]);
   }
   constructor() {
-    if (!this.visible().length) this.change("");
+    // Saved settings arrive after the first paint; start again from them.
+    effect(() => {
+      this.photos();
+      untracked(() => {
+        if (!this.visible().length) this.filter.set("");
+        this.current.set(this.visible()[0] || this.photos()[0]);
+      });
+    });
   }
-  open(photo: (typeof photos)[number]) {
+  open(photo: ReturnType<Apartment["photos"]>[number]) {
     this.current.set(photo);
     this.zoom.set(false);
     this.viewer().nativeElement.showModal();

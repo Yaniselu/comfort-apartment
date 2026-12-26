@@ -28,7 +28,7 @@
       ]
     },
     {
-      "source": "/api/(.*)",
+      "source": "/api/((?!site|photo).*)",
       "headers": [{ "key": "Cache-Control", "value": "private, no-store" }]
     }
   ]

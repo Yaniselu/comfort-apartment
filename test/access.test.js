@@ -126,7 +126,17 @@ test("fixed apartment guide, guest labels and blocking codes", async () => {
     "Bearer " + (await call("login", { username: " Admin ", password })).token;
   const dash = await call("admin/dashboard", {}, auth);
   assert.equal(dash.fixed, true);
-  await assert.rejects(call("admin/guide", sample, auth), { status: 409 });
+  // The host can edit the server copy from the admin page and reset it.
+  const changed = await call(
+    "admin/guide",
+    { ...sample, wifi: { ro: "parola-noua", en: "new-pass" } },
+    auth,
+  );
+  assert.equal(changed.custom, true);
+  assert.deepEqual(changed.guide.wifi, { ro: "parola-noua", en: "new-pass" });
+  await assert.rejects(call("admin/guide", { ...sample, door: "" }, auth), { status: 400 });
+  await assert.rejects(call("admin/guide", { ...sample, extra: "x" }, auth), { status: 400 });
+  assert.equal((await call("admin/guide-reset", {}, auth)).custom, false);
   const { stay, code } = await call(
     "admin/issue",
     { start: "2026-03-26T14:00", end: "2026-03-28T12:00", label: "Maria" },
@@ -152,4 +162,100 @@ test("fixed guide accepts one text per language", async () => {
   assert.equal(g.door, "🔑1234");
   assert.equal(g.heat, "");
   assert.throws(() => guide({ address: "" }, true));
+});
+
+test("admin password chosen on the admin page", async () => {
+  let data;
+  const store = {
+    read: async () => data,
+    write: async (bytes, etag) => {
+      data = { bytes, etag: (etag || 0) + 1 };
+    },
+  };
+  const key = randomBytes(32);
+  const call = (route, body = {}, bearer, password = "server-pass") =>
+    execute({ route, body, bearer, store, key, password, now });
+  const auth = "Bearer " + (await call("login", { username: "admin", password: "server-pass" })).token;
+  await assert.rejects(
+    call("admin/account", { current: "wrong", next: "a-new-password", username: "host" }, auth),
+    { status: 403 },
+  );
+  await assert.rejects(
+    call("admin/account", { current: "server-pass", next: "short", username: "host" }, auth),
+    { status: 400 },
+  );
+  await call("admin/account", { current: "server-pass", next: "a-new-password", username: "Host" }, auth);
+  // The old session ends and the old password stops working.
+  await assert.rejects(call("admin/dashboard", {}, auth), { status: 401 });
+  await assert.rejects(call("login", { username: "admin", password: "server-pass" }), { status: 401 });
+  const token = (await call("login", { username: "host", password: "a-new-password" })).token;
+  assert.equal((await call("admin/dashboard", {}, "Bearer " + token)).user, "host");
+  assert.equal(data.bytes.includes("a-new-password"), false);
+  // Changing ADMIN_PASSWORD in Vercel recovers a forgotten password.
+  assert.ok(await call("login", { username: "admin", password: "recovery-pass" }, undefined, "recovery-pass"));
+});
+
+test("site settings are validated before they are saved", async () => {
+  let data, file = { value: { settings: null, uploads: [] }, etag: undefined };
+  const store = {
+    read: async () => data,
+    write: async (bytes, etag) => {
+      data = { bytes, etag: (etag || 0) + 1 };
+    },
+  };
+  const site = {
+    read: async () => file,
+    write: async (value) => {
+      file = { value: JSON.parse(JSON.stringify(value)), etag: "e" };
+    },
+    putPhoto: async () => {},
+    delPhoto: async () => {},
+  };
+  const key = randomBytes(32);
+  const call = (route, body = {}, bearer) =>
+    execute({ route, body, bearer, store, key, password: "server-pass", site, now });
+  const auth = "Bearer " + (await call("login", { username: "admin", password: "server-pass" })).token;
+  const good = {
+    times: { checkin: "14:00", checkout: "10:30" },
+    rating: { score: 9.6, count: 3, categories: [{ key: "cleanliness", score: 10 }] },
+    reviews: [
+      {
+        name: "Ana", country: "ro", original: "ro", reviewed: "2026-12-01",
+        stay: "2026-11", nights: 2, score: 10,
+        title: { ro: "Super", en: "Great", xx: "dropped" },
+      },
+    ],
+    hero: [{ room: "living", photo: "29", focus: "50% 50%" }],
+    gallery: [{ photo: "29", room: "living", ro: "Living", en: "Living room" }],
+    checkinPhoto: "34",
+    missingPhoto: "25",
+    secret: "dropped",
+  };
+  const saved = await call("admin/site", good, auth);
+  assert.equal(saved.site.times.checkin, "14:00");
+  assert.equal(saved.site.reviews[0].country, "RO");
+  assert.equal(saved.site.reviews[0].title.xx, undefined);
+  assert.equal(saved.site.secret, undefined);
+  for (const bad of [
+    { ...good, times: { checkin: "25:00", checkout: "10:00" } },
+    { ...good, hero: [{ room: "living", photo: "../etc", focus: "50% 50%" }] },
+    { ...good, gallery: [{ photo: "javascript:x", room: "living" }] },
+    { ...good, rating: { score: 11 } },
+    { ...good, reviews: [{ ...good.reviews[0], name: "<script>".repeat(10) }] },
+    { ...good, checkinPhoto: "u-00000000-0000-0000-0000-000000000000" },
+  ])
+    await assert.rejects(call("admin/site", bad, auth), { status: 400 });
+  await assert.rejects(call("admin/site", good), { status: 401 });
+  // Uploads must be real WebP pictures.
+  await assert.rejects(call("admin/upload", { photo: "aGVsbG8=", thumb: "aGVsbG8=" }, auth), { status: 400 });
+  const pic = Buffer.alloc(100);
+  pic.write("RIFF", 0, "latin1");
+  pic.write("WEBP", 8, "latin1");
+  const up = await call("admin/upload", { photo: pic.toString("base64"), thumb: pic.toString("base64") }, auth);
+  assert.match(up.key, /^u-[0-9a-f-]{36}$/);
+  const used = await call("admin/site", { ...good, checkinPhoto: up.key }, auth);
+  assert.equal(used.site.checkinPhoto, up.key);
+  await assert.rejects(call("admin/photo-remove", { key: up.key }, auth), { status: 409 });
+  await call("admin/site", good, auth);
+  assert.deepEqual((await call("admin/photo-remove", { key: up.key }, auth)).uploads, []);
 });

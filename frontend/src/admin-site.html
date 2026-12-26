@@ -1,0 +1,268 @@
+@switch (section()) {
+@case ('reviews') {
+<section class="panel pad as-block">
+  <h2><i-co name="star" [s]="20" />{{t('Nota totală de pe Booking.com','Overall Booking.com score')}}</h2>
+  <p class="as-note">{{t('Copiază nota și numărul de recenzii din pagina Booking.com. Lasă gol ce nu vrei să afișezi.','Copy the score and number of reviews from your Booking.com page. Leave empty what you do not want to show.')}}</p>
+  <div class="as-row">
+    <label>{{t('Nota (1–10)','Score (1–10)')}}
+      <input type="number" name="score" min="1" max="10" step="0.1" inputmode="decimal" [(ngModel)]="draft.rating.score" placeholder="9.6" />
+    </label>
+    <label>{{t('Număr de recenzii','Number of reviews')}}
+      <input type="number" name="count" min="0" max="100000" step="1" inputmode="numeric" [(ngModel)]="draft.rating.count" placeholder="12" />
+    </label>
+  </div>
+  <h3>{{t('Note pe categorii (opțional)','Category scores (optional)')}}</h3>
+  <div class="as-cats">
+    @for (k of categories; track k) {
+    <label>{{t(categoryNames[k][0], categoryNames[k][1])}}
+      <input type="number" [name]="'cat-'+k" [attr.name]="'cat-'+k" min="1" max="10" step="0.1" inputmode="decimal" [(ngModel)]="scores[k]" placeholder="–" />
+    </label>
+    }
+  </div>
+  <button class="btn dark" (click)="save(t('Nota a fost salvată','Score saved'))"><i-co name="check" [s]="17" />{{t('Salvează nota','Save score')}}</button>
+</section>
+
+<section class="panel pad as-block">
+  <div class="as-head">
+    <h2><i-co name="chat" [s]="20" />{{t('Recenzii','Reviews')}} <span class="count">{{draft.reviews.length}}</span></h2>
+    @if (!editing()) {
+    <button class="btn dark" (click)="newReview()"><i-co name="plus" [s]="17" />{{t('Adaugă recenzie','Add review')}}</button>
+    }
+  </div>
+
+  @if (editing(); as e) {
+  <form class="as-review-form" (ngSubmit)="keepReview()" autocomplete="off">
+    <h3>{{e.index < 0 ? t('Recenzie nouă','New review') : t('Editează recenzia','Edit review')}}</h3>
+    <div class="as-row">
+      <label>{{t('Numele oaspetelui','Guest name')}}
+        <input name="r-name" [(ngModel)]="e.review.name" maxlength="40" required />
+      </label>
+      <label>{{t('Țara','Country')}}
+        <select name="r-country" [(ngModel)]="e.review.country">
+          @for (c of countryList(); track c.code) {<option [value]="c.code">{{c.name}}</option>}
+        </select>
+      </label>
+    </div>
+    <div class="as-row four">
+      <label>{{t('Nota','Score')}}
+        <input type="number" name="r-score" min="1" max="10" step="0.1" [(ngModel)]="e.review.score" required />
+      </label>
+      <label>{{t('Nopți','Nights')}}
+        <input type="number" name="r-nights" min="1" max="90" step="1" [(ngModel)]="e.review.nights" required />
+      </label>
+      <label>{{t('Luna sejurului','Month of stay')}}
+        <input type="month" name="r-stay" [(ngModel)]="e.review.stay" required />
+      </label>
+      <label>{{t('Data recenziei','Review date')}}
+        <input type="date" name="r-date" [(ngModel)]="e.review.reviewed" required />
+      </label>
+    </div>
+    <label>{{t('Limba în care a scris oaspetele','Language the guest wrote in')}}
+      <select name="r-original" [(ngModel)]="e.review.original" (ngModelChange)="textLang.set($event)">
+        @for (l of langs; track l.code) {<option [value]="l.code">{{l.name}}</option>}
+      </select>
+    </label>
+    <p class="as-note">{{t('Scrie textul original, apoi traducerile. Limbile fără traducere arată textul original.','Write the original text, then the translations. Languages without a translation show the original.')}}</p>
+    <div class="as-langs" role="tablist">
+      @for (l of langs; track l.code) {
+      <button type="button" role="tab" class="as-lang" [class.on]="textLang()===l.code" [attr.aria-selected]="textLang()===l.code" (click)="textLang.set(l.code)">
+        <img [src]="'/flags/'+l.flag+'.svg'" alt="" width="18" height="18" />{{l.code.toUpperCase()}}
+        @if (l.code === e.review.original) {<small>{{t('original','original')}}</small>}
+        @else if (filled(e.review, l.code)) {<i-co name="check" [s]="13" />}
+      </button>
+      }
+    </div>
+    @for (code of [textLang()]; track code) {
+    <div class="as-texts" [attr.lang]="code">
+      <label>{{t('Titlu','Title')}}
+        <input [name]="'r-title-'+code" [attr.name]="'r-title-'+code" [(ngModel)]="e.review.title![code]" maxlength="150" />
+      </label>
+      <label>{{t('Ce i-a plăcut','What they liked')}}
+        <textarea [name]="'r-good-'+code" [attr.name]="'r-good-'+code" rows="3" [(ngModel)]="e.review.good![code]" maxlength="1500"></textarea>
+      </label>
+      <label>{{t('Ce nu i-a plăcut','What they disliked')}}
+        <textarea [name]="'r-bad-'+code" [attr.name]="'r-bad-'+code" rows="2" [(ngModel)]="e.review.bad![code]" maxlength="1500"></textarea>
+      </label>
+    </div>
+    }
+    @if (reviewProblem(e.review); as problem) {<p class="as-warn">{{problem}}</p>}
+    <div class="pair">
+      <button class="btn dark" [disabled]="!!reviewProblem(e.review)"><i-co name="check" [s]="17" />{{t('Salvează recenzia','Save review')}}</button>
+      <button type="button" class="btn white" (click)="editing.set(null)">{{t('Renunță','Cancel')}}</button>
+    </div>
+  </form>
+  } @else {
+  <ul class="as-list">
+    @for (r of draft.reviews; track $index; let i = $index; let last = $last) {
+    <li>
+      <span class="as-avatar">{{r.name[0]}}</span>
+      <span class="as-main">
+        <strong>{{r.name}} · {{r.score}}</strong>
+        <small>{{country(r.country)}} · {{r.stay}} · {{language(r.original)}}</small>
+        <small class="as-quote">{{r.title?.[r.original] || r.good?.[r.original] || r.bad?.[r.original]}}</small>
+      </span>
+      <span class="as-actions">
+        <button class="round white" [disabled]="i===0" (click)="move(draft.reviews,i,-1); save(t('Ordine salvată','Order saved'))" [attr.aria-label]="t('Mută sus','Move up')"><i-co name="raise" [s]="16" /></button>
+        <button class="round white" [disabled]="last" (click)="move(draft.reviews,i,1); save(t('Ordine salvată','Order saved'))" [attr.aria-label]="t('Mută jos','Move down')"><i-co name="down" [s]="16" /></button>
+        <button class="btn white" (click)="editReview(i)">{{t('Editează','Edit')}}</button>
+        @if (confirm() !== 'r'+i) {
+        <button class="link red" (click)="confirm.set('r'+i)"><i-co name="trash" [s]="16" />{{t('Șterge','Delete')}}</button>
+        } @else {
+        <button class="btn danger" (click)="removeReview(i)">{{t('Sigur ștergi?','Delete for sure?')}}</button>
+        <button class="btn white" (click)="confirm.set('')">{{t('Nu','No')}}</button>
+        }
+      </span>
+    </li>
+    } @empty {
+    <li class="empty">{{t('Nu ai recenzii încă.','No reviews yet.')}}</li>
+    }
+  </ul>
+  }
+</section>
+}
+
+@case ('photos') {
+<section class="panel pad as-block">
+  <div class="as-head">
+    <h2><i-co name="images" [s]="20" />{{t('Pozele tale','Your photos')}}</h2>
+    <label class="btn dark as-upload" [class.busy]="uploading()">
+      <i-co name="plus" [s]="17" />{{uploading() ? t('Se încarcă…','Uploading…') : t('Încarcă poze','Upload photos')}}
+      <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple (change)="upload($event)" [disabled]="uploading()" />
+    </label>
+  </div>
+  <p class="as-note">{{t('Pozele încărcate sunt micșorate automat. Apoi le alegi mai jos pentru slideshow, galerie sau check-in.','Uploaded photos are resized automatically. Then choose them below for the slideshow, gallery or check-in.')}}</p>
+  @if (files().length) {
+  <div class="as-uploads">
+    @for (f of files(); track f.key) {
+    <figure>
+      <img [src]="photoUrl(f.key, true)" alt="" loading="lazy" />
+      @if (used(f.key)) {
+      <figcaption>{{t('Folosită','In use')}}</figcaption>
+      } @else if (confirm() !== f.key) {
+      <button class="round white" (click)="confirm.set(f.key)" [attr.aria-label]="t('Șterge','Delete')"><i-co name="trash" [s]="15" /></button>
+      } @else {
+      <button class="btn danger" (click)="removeUpload(f.key)">{{t('Șterge','Delete')}}</button>
+      }
+    </figure>
+    }
+  </div>
+  }
+</section>
+
+<section class="panel pad as-block">
+  <div class="as-head">
+    <h2><i-co name="house" [s]="20" />{{t('Slideshow pe prima pagină','Home page slideshow')}}</h2>
+    <button class="btn white" (click)="pick({kind:'hero'})"><i-co name="plus" [s]="17" />{{t('Adaugă','Add')}}</button>
+  </div>
+  <p class="as-note">{{t('Apasă pe poză ca să alegi partea care rămâne vizibilă pe telefon.','Tap the photo to choose the part that stays visible on phones.')}}</p>
+  <ul class="as-photos">
+    @for (h of draft.hero; track $index; let i = $index; let last = $last) {
+    <li>
+      <button type="button" class="as-focus" (click)="focus($event,i)" [attr.aria-label]="t('Alege centrul pozei','Choose the photo centre')">
+        <img [src]="photoUrl(h.photo, true)" alt="" [style.object-position]="h.focus" />
+        <span class="as-dot" [style.left]="h.focus.split(' ')[0]" [style.top]="h.focus.split(' ')[1]"></span>
+      </button>
+      <label>{{t('Cameră','Room')}}
+        <select [name]="'h-room-'+i" [attr.name]="'h-room-'+i" [(ngModel)]="h.room">
+          @for (r of rooms; track r.file) {<option [value]="r.file">{{t(r.ro, r.en)}}</option>}
+        </select>
+      </label>
+      <span class="as-actions">
+        <button class="btn white" (click)="pick({kind:'hero', index:i})">{{t('Schimbă','Change')}}</button>
+        <button class="round white" [disabled]="i===0" (click)="move(draft.hero,i,-1)" [attr.aria-label]="t('Mută sus','Move up')"><i-co name="raise" [s]="16" /></button>
+        <button class="round white" [disabled]="last" (click)="move(draft.hero,i,1)" [attr.aria-label]="t('Mută jos','Move down')"><i-co name="down" [s]="16" /></button>
+        <button class="round white" [disabled]="draft.hero.length===1" (click)="draft.hero.splice(i,1)" [attr.aria-label]="t('Scoate','Remove')"><i-co name="x" [s]="16" /></button>
+      </span>
+    </li>
+    }
+  </ul>
+</section>
+
+<section class="panel pad as-block">
+  <div class="as-head">
+    <h2><i-co name="images" [s]="20" />{{t('Galerie','Gallery')}} <span class="count">{{draft.gallery.length}}</span></h2>
+    <button class="btn white" (click)="pick({kind:'gallery'})"><i-co name="plus" [s]="17" />{{t('Adaugă','Add')}}</button>
+  </div>
+  <ul class="as-photos gallery">
+    @for (g of draft.gallery; track $index; let i = $index; let last = $last) {
+    <li>
+      <img class="as-thumb" [src]="photoUrl(g.photo, true)" alt="" loading="lazy" />
+      <div class="as-fields">
+        <label>{{t('Cameră','Room')}}
+          <select [name]="'g-room-'+i" [attr.name]="'g-room-'+i" [(ngModel)]="g.room">
+            @for (r of rooms; track r.file) {<option [value]="r.file">{{t(r.ro, r.en)}}</option>}
+          </select>
+        </label>
+        <label>{{t('Descriere în română','Caption in Romanian')}}<input [name]="'g-ro-'+i" [attr.name]="'g-ro-'+i" [(ngModel)]="g.ro" maxlength="120" /></label>
+        <label>{{t('Descriere în engleză','Caption in English')}}<input [name]="'g-en-'+i" [attr.name]="'g-en-'+i" [(ngModel)]="g.en" maxlength="120" /></label>
+      </div>
+      <span class="as-actions">
+        <button class="btn white" (click)="pick({kind:'gallery', index:i})">{{t('Schimbă','Change')}}</button>
+        <button class="round white" [disabled]="i===0" (click)="move(draft.gallery,i,-1)" [attr.aria-label]="t('Mută sus','Move up')"><i-co name="raise" [s]="16" /></button>
+        <button class="round white" [disabled]="last" (click)="move(draft.gallery,i,1)" [attr.aria-label]="t('Mută jos','Move down')"><i-co name="down" [s]="16" /></button>
+        <button class="round white" (click)="draft.gallery.splice(i,1)" [attr.aria-label]="t('Scoate','Remove')"><i-co name="x" [s]="16" /></button>
+      </span>
+    </li>
+    }
+  </ul>
+</section>
+
+<section class="panel pad as-block">
+  <h2><i-co name="key" [s]="20" />{{t('Alte poze','Other photos')}}</h2>
+  <div class="as-singles">
+    <figure>
+      <img [src]="photoUrl(draft.checkinPhoto, true)" alt="" />
+      <figcaption>{{t('Pagina Check-in','Check-in page')}}</figcaption>
+      <button class="btn white" (click)="pick({kind:'checkin'})">{{t('Schimbă','Change')}}</button>
+    </figure>
+    <figure>
+      <img [src]="photoUrl(draft.missingPhoto, true)" alt="" />
+      <figcaption>{{t('Pagina „nu a fost găsită”','“Not found” page')}}</figcaption>
+      <button class="btn white" (click)="pick({kind:'missing'})">{{t('Schimbă','Change')}}</button>
+    </figure>
+  </div>
+</section>
+<div class="as-sticky">
+  <button class="btn dark" (click)="save(t('Pozele au fost salvate','Photos saved'))"><i-co name="check" [s]="17" />{{t('Salvează pozele','Save photos')}}</button>
+</div>
+
+<dialog #picker class="msg-sheet as-picker" (close)="picking.set(null)" (click)="$event.target===picker && picker.close()">
+  <div class="msg-body">
+    <button type="button" class="round white close" (click)="picker.close()" [attr.aria-label]="t('Închide','Close')"><i-co name="x" [s]="18" /></button>
+    <h2><i-co name="images" [s]="20" />{{t('Alege o poză','Choose a photo')}}</h2>
+    <div class="as-grid">
+      @for (p of photosAll(); track p) {
+      <button type="button" (click)="chosen(p)"><img [src]="photoUrl(p, true)" alt="" loading="lazy" /></button>
+      }
+    </div>
+  </div>
+</dialog>
+}
+
+@case ('settings') {
+<section class="panel pad as-block">
+  <h2><i-co name="clock" [s]="20" />{{t('Ore de check-in și check-out','Check-in and check-out times')}}</h2>
+  <p class="as-note">{{t('Apar pe tot site-ul, în asistent și ca ore implicite pentru codurile noi.','Shown across the site, in the assistant and as default times for new codes.')}}</p>
+  <div class="as-row">
+    <label>{{t('Check-in de la','Check-in from')}}<input type="time" name="checkin" [(ngModel)]="draft.times.checkin" required /></label>
+    <label>{{t('Check-out până la','Check-out by')}}<input type="time" name="checkout" [(ngModel)]="draft.times.checkout" required /></label>
+  </div>
+  <button class="btn dark" (click)="save(t('Orele au fost salvate','Times saved'))"><i-co name="check" [s]="17" />{{t('Salvează orele','Save times')}}</button>
+</section>
+
+<form class="panel pad as-block" (ngSubmit)="changeAccount()" autocomplete="off">
+  <h2><i-co name="shield" [s]="20" />{{t('Utilizator și parolă admin','Admin username and password')}}</h2>
+  <p class="as-note">{{t('Parola e păstrată doar criptată. Dacă o uiți, schimbă ADMIN_PASSWORD în Vercel și fă Redeploy: poți intra din nou cu utilizatorul „admin” și parola nouă.','The password is stored only as a secure hash. If you forget it, change ADMIN_PASSWORD in Vercel and redeploy: you can then sign in with username “admin” and that new password.')}}</p>
+  <div class="as-row">
+    <label>{{t('Utilizator','Username')}}<input name="a-user" [(ngModel)]="account.username" autocomplete="username" maxlength="32" /></label>
+    <label>{{t('Parola actuală','Current password')}}<input name="a-current" type="password" [(ngModel)]="account.current" autocomplete="current-password" maxlength="128" /></label>
+  </div>
+  <div class="as-row">
+    <label>{{t('Parola nouă (minim 10 caractere)','New password (at least 10 characters)')}}<input name="a-next" type="password" [(ngModel)]="account.next" autocomplete="new-password" maxlength="128" /></label>
+    <label>{{t('Repetă parola nouă','Repeat the new password')}}<input name="a-again" type="password" [(ngModel)]="account.again" autocomplete="new-password" maxlength="128" /></label>
+  </div>
+  @if ((account.next || account.again || account.current) && accountProblem(); as problem) {<p class="as-warn">{{problem}}</p>}
+  <button class="btn dark" [disabled]="!!accountProblem()"><i-co name="lock" [s]="17" />{{t('Schimbă datele de autentificare','Change login details')}}</button>
+</form>
+}
+}

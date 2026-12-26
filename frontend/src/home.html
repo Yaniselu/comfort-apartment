@@ -8,11 +8,11 @@
   (keydown.arrowleft)="slide(-1)"
   (keydown.arrowright)="slide(1)"
 >
-  @for(r of rooms;track r.file;let i=$index){
+  @for(r of rooms();track r.key;let i=$index){
   <img
     class="scene"
     [class.shown]="i===current()"
-    [attr.src]="near(i)?'/photos/w/'+r.id+'.webp':null"
+    [attr.src]="near(i)?r.src:null"
     decoding="async"
     [style.object-position]="r.focus"
     [alt]="t(r.ro,r.en)"
@@ -75,7 +75,7 @@
         @for(k of [current()];track k){
         <span class="room-swap"
           ><b>{{(current()+1).toString().padStart(2,'0')}}</b>
-          {{t(rooms[current()].ro,rooms[current()].en)}}</span
+          {{t(rooms()[current()].ro,rooms()[current()].en)}}</span
         >
         }
       </span>
@@ -88,12 +88,12 @@
           <i-co name="left" />
         </button>
         <div class="dots">
-          @for(r of rooms;track r.file;let i=$index){
+          @for(r of rooms();track r.key;let i=$index){
           <button
             [class.on]="i===current()"
             [attr.aria-pressed]="i===current()"
             [attr.aria-label]="t(r.ro,r.en)"
-            (click)="current.set(i)"
+            (click)="go(i)"
           ></button>
           }
         </div>
@@ -124,7 +124,7 @@
     ><i-co name="calendar" class="tile" /><span
       ><strong>{{t('Rezervă pe Booking.com','Book on Booking.com')}}</strong
       ><small>{{t('Vezi disponibilitatea și prețul pentru datele tale','See availability and prices for your dates')}}</small></span
-    ><i-co name="up"
+    ><i-co name="right"
   /></a>
   <a class="panel" routerLink="/check-in"
     ><i-co name="key" class="tile" /><span

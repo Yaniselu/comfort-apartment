@@ -1,7 +1,7 @@
-import { Component, inject, signal } from "@angular/core";
+import { Component, computed, inject, signal } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
 import { Ui, Icon } from "./shared";
-import { rooms } from "./photos";
+import { Site, photoUrl, roomName } from "./site";
 import { Places } from "./places";
 import { Rules } from "./rules";
 import { Reviews } from "./reviews";
@@ -15,8 +15,18 @@ export class Home {
   ui = inject(Ui);
   t = this.ui.t;
   router = inject(Router);
-  rooms = rooms;
-  current = signal(0);
+  private site = inject(Site);
+  rooms = computed(() =>
+    this.site.settings().hero.map((h, i) => ({
+      ...roomName(h.room),
+      key: i + h.photo,
+      src: photoUrl(h.photo),
+      focus: h.focus,
+    })),
+  );
+  private index = signal(0);
+  // Stays valid when the host changes the number of slides.
+  current = computed(() => this.index() % Math.max(1, this.rooms().length));
   touch: Touch | null = null;
   shift = signal(0);
   held = signal(false);
@@ -28,15 +38,17 @@ export class Home {
   // Only the shown photo and its neighbours are downloaded; the rest wait
   // until the slideshow gets near them, which keeps phones light.
   near(i: number) {
-    const n = this.rooms.length;
+    const n = this.rooms().length;
     const d = Math.abs(i - this.current());
     if (d <= 1 || d === n - 1) this.loaded.add(i);
     return this.loaded.has(i);
   }
+  go(i: number) {
+    this.index.set(i);
+  }
   slide(delta: number) {
-    this.current.update(
-      (i) => (i + delta + this.rooms.length) % this.rooms.length,
-    );
+    const n = this.rooms().length;
+    this.index.set((this.current() + delta + n) % n);
   }
   swipe(end: Touch) {
     const start = this.touch;

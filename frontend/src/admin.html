@@ -1,28 +1,45 @@
 <div class="admin">
   @if(state();as data){
   <div class="section-title">
-    <h1>{{t('Coduri de check-in','Check-in codes')}}</h1>
+    <h1>{{t('Administrare','Admin')}}</h1>
     <button class="btn white" (click)="logout()">
       <i-co name="logout" [s]="17" />{{t('Ieșire','Log out')}}
     </button>
   </div>
+  <nav class="admin-tabs" role="tablist" [attr.aria-label]="t('Secțiuni','Sections')">
+    @for(s of sections;track s.id){
+    <button type="button" role="tab" [class.on]="tab()===s.id" [attr.aria-selected]="tab()===s.id" (click)="go(s.id)">
+      <i-co [name]="s.icon" [s]="17" /><span>{{t(s.ro,s.en)}}</span>
+    </button>
+    }
+  </nav>
   @if(message()){
   <p role="alert">{{message()}}</p>
-  } @if(edit()){
+  }
+  @switch(tab()){
+  @case('guide'){
+  @if(edit()){
   <form (ngSubmit)="save()" class="panel pad" autocomplete="off">
     <h2>{{t('Datele apartamentului','Apartment details')}}</h2>
     <p>
-      {{t('Le completezi o singură dată. Oaspeții le văd doar cu un cod valabil.','Fill these in once. Guests only see them with a valid code.')}}
+      {{t('Oaspeții le văd doar cu un cod valabil. Scrie-le în română și engleză; limbile necompletate arată textul în engleză.','Guests only see them with a valid code. Write them in Romanian and English; empty languages show the English text.')}}
     </p>
-    <div class="info-grid">
+    <div class="as-langs" role="tablist">
+      @for(l of langs;track l.code){
+      <button type="button" role="tab" class="as-lang" [class.on]="glang()===l.code" [attr.aria-selected]="glang()===l.code" (click)="glang.set(l.code)">
+        <img [src]="'/flags/'+l.flag+'.svg'" alt="" width="18" height="18" />{{l.code.toUpperCase()}}
+      </button>
+      }
+    </div>
+    <div class="info-grid" [attr.lang]="glang()">
       @for(f of fields;track f[0]){
       <label
         >{{t(f[1],f[2])}}{{f[0]==='notes'?t(' (opțional)',' (optional)'):''}}
         <textarea
-          [attr.name]="f[0]"
-          [name]="f[0]"
-          [required]="f[0]!=='notes'"
-          [(ngModel)]="guide[f[0]]"
+          [attr.name]="f[0]+'-'+glang()"
+          [name]="f[0]+'-'+glang()"
+          [required]="f[0]!=='notes' && (glang()==='ro' || glang()==='en') && !guide[f[0]][glang()==='ro'?'en':'ro']"
+          [(ngModel)]="guide[f[0]][glang()]"
           rows="3"
           [maxlength]="({address:200,apartment:200,door:100,entry:1500,parking:1000,ssid:150,wifi:150,quiet:200,heat:1500,checkout:1000,contact:200,notes:1500})[f[0]]"
         ></textarea>
@@ -37,6 +54,37 @@
     </div>
   </form>
   }@else{
+  <section class="panel pad apt-data">
+    <h2><i-co name="house" [s]="20" />{{t('Datele apartamentului','Apartment details')}}</h2>
+    @if(!data.guide){
+    <p>{{t('Nu sunt completate încă. Oaspeții nu pot vedea nimic până nu le completezi.','Not filled in yet. Guests cannot see anything until you do.')}}</p>
+    }@else if(data.fixed && !data.custom){
+    <p>{{t('Sunt cele setate pe server (GUIDE_JSON). Le poți modifica aici oricând.','These are the ones set on the server (GUIDE_JSON). You can change them here at any time.')}}</p>
+    }@else{
+    <p>{{t('Oaspeții le văd după ce introduc codul.','Guests see them after entering their code.')}}</p>
+    }
+    @if(data.guide;as g){
+    <div class="apt-fields">
+      @for(f of fields;track f[0]){ @if(g[f[0]]){
+      <span><i-co [name]="f[3]" [s]="16" />{{t(f[1],f[2])}}</span>
+      } }
+    </div>
+    }
+    <div class="pair">
+      <button class="btn dark" (click)="beginEdit()"><i-co name="door" [s]="17" />{{t('Editează datele','Edit details')}}</button>
+      @if(data.fixed && data.custom){
+      @if(confirm()!=='reset'){
+      <button class="btn white" (click)="confirm.set('reset')">{{t('Revino la datele din server','Restore the server details')}}</button>
+      }@else{
+      <button class="btn danger" (click)="resetGuide()">{{t('Sigur revii?','Restore for sure?')}}</button>
+      <button class="btn white" (click)="confirm.set('')">{{t('Nu','No')}}</button>
+      }
+      }
+    </div>
+  </section>
+  }
+  }
+  @case('codes'){
   <div class="admin-grid">
     <form (ngSubmit)="issue()" class="panel pad issue" autocomplete="off">
       <h2><i-co name="key" [s]="20" />{{t('Cod nou pentru un oaspete','New guest code')}}</h2>
@@ -123,26 +171,15 @@
     </section>
   </div>
 
-  <section class="panel pad apt-data">
-    <h2><i-co name="house" [s]="20" />{{t('Datele apartamentului','Apartment details')}}</h2>
-    @if(data.fixed){
-    <p>{{t('Sunt setate permanent pe server. Oaspeții le văd după ce introduc codul.','Set permanently on the server. Guests see them after entering their code.')}}</p>
-    }@else if(!data.guide){
-    <p>{{t('Nu sunt completate încă. Oaspeții nu pot vedea nimic până nu le completezi.','Not filled in yet. Guests cannot see anything until you do.')}}</p>
-    }
-    @if(data.guide;as g){
-    <div class="apt-fields">
-      @for(f of fields;track f[0]){ @if(g[f[0]]){
-      <span><i-co [name]="f[3]" [s]="16" />{{t(f[1],f[2])}}</span>
-      } }
-    </div>
-    }
-    @if(!data.fixed){
-    <button class="btn white" (click)="beginEdit()">{{t('Editează datele','Edit details')}}</button>
-    }
-  </section>
   }
-
+  @default{
+  @defer{
+  <ca-admin-site [host]="host" [section]="$any(tab())" [saved]="data.site ?? null" [uploads]="data.uploads ?? []" [user]="data.user ?? 'admin'" />
+  }@placeholder{
+  <p class="empty">…</p>
+  }
+  }
+  }
   <dialog #sheet class="msg-sheet" (close)="share.set(null)" (click)="$event.target===sheet&&closeShare()">
     @if(share();as s){
     <div class="msg-body">
