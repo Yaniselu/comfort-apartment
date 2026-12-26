@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "build": "npm ci --prefix frontend --no-audit && npm run build --prefix frontend",
-    "test": "node --test test/*.test.js"
+    "test": "node --test --experimental-test-module-mocks test/*.test.js"
   },
   "dependencies": {
     "@js-temporal/polyfill": "0.5.1",

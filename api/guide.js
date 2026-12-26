@@ -32,7 +32,7 @@ const store = {
 // visitors can read them without touching the encrypted guest data.
 const siteFile = "comfort/site-v1.json";
 const photoPath = (key, thumb) => `comfort/photos/${key}${thumb ? "-t" : ""}`;
-const site = {
+const siteStore = {
   async read() {
     const res = await get(siteFile, { access: "private", useCache: false });
     if (!res) return { value: { settings: null, uploads: [] }, etag: undefined };
@@ -67,7 +67,7 @@ let cachedSite = { at: 0, body: null };
 async function publicSettings() {
   // Each warm instance keeps a copy for a few seconds.
   if (Date.now() - cachedSite.at < 5000) return cachedSite.body;
-  const { value } = await site.read();
+  const { value } = await siteStore.read();
   const body = { site: value.settings ? publicSite(value.settings) : null };
   cachedSite = { at: Date.now(), body };
   return body;
@@ -162,8 +162,8 @@ export default async function handler(req, res) {
     }
     if (!paths.has(route)) throw new AccessError(404);
     if (req.method !== "POST") throw new AccessError(405);
-    const site = req.headers["sec-fetch-site"];
-    if ((site && site !== "same-origin") || req.headers["x-comfort"] !== "1")
+    const fetchSite = req.headers["sec-fetch-site"];
+    if ((fetchSite && fetchSite !== "same-origin") || req.headers["x-comfort"] !== "1")
       throw new AccessError(403);
     // A browser that sends Origin must be on this same site.
     const origin = req.headers.origin;
@@ -187,7 +187,7 @@ export default async function handler(req, res) {
       key: appKey(process.env.APP_KEY),
       password: process.env.ADMIN_PASSWORD?.trim(),
       fixedGuide: fixedGuide(),
-      site,
+      site: siteStore,
     });
     if (route === "admin/site") cachedSite.at = 0;
     return res.status(200).json(result);
