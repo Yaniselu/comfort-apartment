@@ -101,6 +101,10 @@ test("reject cross-site requests, large payloads and APIs without server secrets
   };
   assert.equal(await api(request, res), 403);
   request.headers["sec-fetch-site"] = "same-origin";
+  request.headers.host = "comfort.example";
+  request.headers.origin = "https://evil.example";
+  assert.equal(await api(request, res), 403);
+  request.headers.origin = "https://comfort.example";
   assert.equal(await api(request, res), 413);
   request.headers["content-length"] = "25";
   assert.equal(await api(request, res), 503);

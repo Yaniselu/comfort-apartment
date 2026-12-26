@@ -4762,11 +4762,13 @@ dialog.msg-sheet {
   background: var(--surface);
   scroll-snap-align: start;
   overflow: hidden;
+  isolation: isolate;
 }
 .rv-quote {
   position: absolute;
-  top: -18px;
-  right: 14px;
+  z-index: -1;
+  top: 38px;
+  right: 22px;
   font-family: Georgia, "Times New Roman", serif;
   font-size: 120px;
   line-height: 1;
@@ -4937,6 +4939,101 @@ html[data-theme="dark"] .rv-good::before {
 @media (hover: hover) and (pointer: fine) {
   .rv-hint {
     visibility: hidden;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.rv-plain {
+  justify-content: center;
+}
+.rv-badge {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #ffb066, var(--orange));
+  color: #fff;
+  box-shadow: 0 14px 30px -12px rgba(240, 106, 10, 0.6);
+}
+.rv-badge svg {
+  fill: currentColor;
+}
+.rv-plain .rv-summary small {
+  max-width: 30ch;
+  margin: 4px auto 0;
+  line-height: 1.5;
+}
+.rv-all {
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rv-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 13px;
+}
+.rv-translate {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+.rv-who small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rv-who .flag {
+  width: 16px;
+  height: 12px;
+  border-radius: 2px;
+  object-fit: cover;
+}
+.rv-track.single .rv-card {
+  flex: 1 1 auto;
+  padding: 28px 30px 24px;
+}
+.rv-track.single .rv-card h3 {
+  font-size: clamp(19px, 2vw, 24px);
+}
+.rv-track.single .rv-card p {
+  display: block;
+  font-size: 16px;
+}
+@media (max-width: 900px) {
+  .rv-plain {
+    grid-template-columns: auto 1fr;
+  }
+  .rv-plain .rv-summary small {
+    margin: 4px 0 0;
+  }
+  .rv-all {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+  .rv-track.single .rv-card {
+    padding: 22px 20px 20px;
   }
 }
 

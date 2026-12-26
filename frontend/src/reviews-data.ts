@@ -1,16 +1,23 @@
-// Copied by hand from the Booking.com listing (public guest reviews).
-// Only real reviews go here: names, countries and texts exactly as shown.
+// Copied by hand from the Booking.com listing (public guest reviews). Only
+// real reviews go here: name, country, dates, score and the original text
+// exactly as shown; the other languages are faithful translations.
+export type Lang = "ro" | "en" | "bg" | "es" | "pt" | "sr" | "el";
 type Text = { ro: string; en: string };
+export type Translated = Record<Lang, string>;
 export type Review = {
   name: string;
-  country: string;
-  when?: string;
-  score?: number;
-  title?: string;
-  good?: string;
-  bad?: string;
+  country: string; // ISO 3166 code, shown in the visitor's language
+  original: Lang; // the language the guest wrote in
+  reviewed: string; // YYYY-MM-DD
+  stay: string; // YYYY-MM
+  nights: number;
+  score: number;
+  title?: Translated;
+  good?: Translated;
+  bad?: Translated;
 };
 export const rating: {
+  // Overall Booking.com score, label and count; null until known.
   score: number | null;
   label: Text;
   count: number;
@@ -21,5 +28,42 @@ export const rating: {
   label: { ro: "", en: "" },
   count: 0,
   categories: [],
-  reviews: [],
+  reviews: [
+    {
+      name: "Goilashki",
+      country: "BG",
+      original: "bg",
+      reviewed: "2026-12-21",
+      stay: "2026-12",
+      nights: 2,
+      score: 10,
+      title: {
+        bg: "Приятно, уютно и спокойно.",
+        ro: "Plăcut, primitor și liniștit.",
+        en: "Pleasant, cosy and quiet.",
+        es: "Agradable, acogedor y tranquilo.",
+        pt: "Agradável, acolhedor e tranquilo.",
+        sr: "Prijatno, udobno i mirno.",
+        el: "Ευχάριστο, ζεστό και ήσυχο.",
+      },
+      good: {
+        bg: "Чисто, подредено, топло, достъпно. Безплатен паркинг. Отлично отношение на хазаите. Бих отишъл пак. Блокът е съвсем нов. С такси за 4 евро се движиш из Крайова.",
+        ro: "Curat, ordonat, cald, accesibil. Parcare gratuită. Gazdele s-au purtat excelent. Aș merge din nou. Blocul este complet nou. Cu taxiul te miști prin Craiova cu 4 euro.",
+        en: "Clean, tidy, warm, affordable. Free parking. The hosts were excellent. I would go again. The building is brand new. A taxi gets you around Craiova for 4 euros.",
+        es: "Limpio, ordenado, cálido, asequible. Aparcamiento gratuito. Un trato excelente por parte de los anfitriones. Volvería. El edificio es totalmente nuevo. En taxi te mueves por Craiova por 4 euros.",
+        pt: "Limpo, arrumado, quente, acessível. Estacionamento gratuito. Os anfitriões foram excelentes. Voltaria. O edifício é completamente novo. De táxi desloca-se por Craiova por 4 euros.",
+        sr: "Čisto, uredno, toplo, pristupačno. Besplatan parking. Odličan odnos domaćina. Išao bih ponovo. Zgrada je potpuno nova. Taksijem se po Krajovi voziš za 4 evra.",
+        el: "Καθαρό, τακτοποιημένο, ζεστό, οικονομικό. Δωρεάν πάρκινγκ. Εξαιρετική συμπεριφορά από τους οικοδεσπότες. Θα ξαναπήγαινα. Η πολυκατοικία είναι ολοκαίνουργια. Με ταξί κινείσαι στην Κραϊόβα με 4 ευρώ.",
+      },
+      bad: {
+        bg: "Нямаше нещо да не ми хареса.",
+        ro: "Nu a fost nimic care să nu-mi placă.",
+        en: "There was nothing I didn't like.",
+        es: "No hubo nada que no me gustara.",
+        pt: "Não houve nada de que não gostasse.",
+        sr: "Nije bilo ničega što mi se nije dopalo.",
+        el: "Δεν υπήρχε κάτι που να μη μου άρεσε.",
+      },
+    },
+  ],
 };

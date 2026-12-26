@@ -1860,6 +1860,16 @@ const rows: [string, string, string, string, string, string][] = [
   ["Read more", "Прочети още", "Leer más", "Ler mais", "Pročitaj više", "Διαβάστε περισσότερα"],
   ["Less", "По-малко", "Menos", "Menos", "Manje", "Λιγότερα"],
   ["Swipe for more", "Плъзнете за още", "Desliza para ver más", "Deslize para ver mais", "Prevucite za još", "Σύρετε για περισσότερα"],
+  ["Happy guests", "Доволни гости", "Huéspedes satisfechos", "Hóspedes satisfeitos", "Zadovoljni gosti", "Ικανοποιημένοι επισκέπτες"],
+  ["Reviews come only from guests who stayed with us after booking on Booking.com.", "Отзивите се оставят само от гости, отседнали при нас след резервация в Booking.com.", "Las opiniones solo las dejan huéspedes que se alojaron con nosotros tras reservar en Booking.com.", "As avaliações são deixadas apenas por hóspedes que ficaram connosco depois de reservar no Booking.com.", "Recenzije ostavljaju samo gosti koji su boravili kod nas nakon rezervacije na Booking.com.", "Οι κριτικές γράφονται μόνο από επισκέπτες που έμειναν σε εμάς μετά από κράτηση στο Booking.com."],
+  ["All reviews on Booking.com", "Всички отзиви в Booking.com", "Todas las opiniones en Booking.com", "Todas as avaliações no Booking.com", "Sve recenzije na Booking.com", "Όλες οι κριτικές στο Booking.com"],
+  ["Score", "Оценка", "Puntuación", "Pontuação", "Ocena", "Βαθμολογία"],
+  ["Liked:", "Хареса:", "Le gustó:", "Gostou:", "Dopalo se:", "Άρεσε:"],
+  ["Disliked:", "Не хареса:", "No le gustó:", "Não gostou:", "Nije se dopalo:", "Δεν άρεσε:"],
+  ["night", "нощувка", "noche", "noite", "noć", "νύχτα"],
+  ["nights", "нощувки", "noches", "noites", "noći", "νύχτες"],
+  ["Show translation", "Покажи превода", "Mostrar traducción", "Mostrar tradução", "Prikaži prevod", "Εμφάνιση μετάφρασης"],
+  ["See original", "Виж оригинала", "Ver original", "Ver original", "Pogledaj original", "Δείτε το πρωτότυπο"],
 ];
 for (const [key, bg, es, pt, sr, el] of rows)
   dictionary.set(key, { bg, es, pt, sr, el });

@@ -74,6 +74,14 @@ const paths = new Set([
   "admin/block",
   "admin/logout",
 ]);
+function sameHost(origin, host) {
+  try {
+    return typeof host === "string" && new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "private, no-store");
   res.setHeader("Vercel-CDN-Cache-Control", "no-store");
@@ -87,6 +95,10 @@ export default async function handler(req, res) {
     if (req.method !== "POST") throw new AccessError(405);
     const site = req.headers["sec-fetch-site"];
     if ((site && site !== "same-origin") || req.headers["x-comfort"] !== "1")
+      throw new AccessError(403);
+    // A browser that sends Origin must be on this same site.
+    const origin = req.headers.origin;
+    if (origin && !sameHost(origin, req.headers["x-forwarded-host"] || req.headers.host))
       throw new AccessError(403);
     if (req.headers["content-type"]?.split(";")[0] !== "application/json")
       throw new AccessError(415);
