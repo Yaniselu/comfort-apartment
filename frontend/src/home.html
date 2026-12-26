@@ -117,8 +117,15 @@
   </button>
 </section>
 <ca-rules />
+<ca-reviews />
 <ca-places [featured]="true" />
 <section class="shortcuts">
+  <a class="panel book-card" [href]="ui.booking()" target="_blank" rel="noopener noreferrer"
+    ><i-co name="calendar" class="tile" /><span
+      ><strong>{{t('Rezervă pe Booking.com','Book on Booking.com')}}</strong
+      ><small>{{t('Vezi disponibilitatea și prețul pentru datele tale','See availability and prices for your dates')}}</small></span
+    ><i-co name="up"
+  /></a>
   <a class="panel" routerLink="/check-in"
     ><i-co name="key" class="tile" /><span
       ><strong>Check-in</strong

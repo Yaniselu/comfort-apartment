@@ -4,14 +4,16 @@ import { Ui, Icon } from "./shared";
 import { rooms } from "./photos";
 import { Places } from "./places";
 import { Rules } from "./rules";
+import { Reviews } from "./reviews";
 
 @Component({
   selector: "ca-home",
-  imports: [Icon, RouterLink, Places, Rules],
+  imports: [Icon, RouterLink, Places, Rules, Reviews],
   templateUrl: "./home.html",
 })
 export class Home {
-  t = inject(Ui).t;
+  ui = inject(Ui);
+  t = this.ui.t;
   router = inject(Router);
   rooms = rooms;
   current = signal(0);

@@ -37,6 +37,8 @@ import {
   LucideX,
   LucideMessageCircle,
   LucideSendHorizontal,
+  LucideStar,
+  LucideCalendarDays,
   LucideWifi,
   LucideCarFront,
   LucideMoon,
@@ -107,6 +109,8 @@ export const icons = {
   x: LucideX,
   chat: LucideMessageCircle,
   send: LucideSendHorizontal,
+  star: LucideStar,
+  calendar: LucideCalendarDays,
   wifi: LucideWifi,
   car: LucideCarFront,
   moon: LucideMoon,
@@ -209,6 +213,7 @@ export class Ui {
   private policy = readPolicy();
   lang = signal<Locale>(this.policy?.locale || "ro");
   current = computed(() => languages.find((l) => l.code === this.lang())!);
+  booking = computed(() => bookingFor(this.lang()));
   notice = signal(!this.policy);
   private messages = signal<typeof dictionary | undefined>(undefined);
   requested = signal(false);
@@ -382,8 +387,18 @@ export class MapLinks {
   );
 }
 
-export const booking =
-  "https://www.booking.com/hotel/ro/comfort-apartment-craiova1.ro.html";
+// The Booking.com listing, opened in the visitor's language.
+const bookingLocale: Record<Locale, string> = {
+  ro: "ro",
+  en: "en-gb",
+  bg: "bg",
+  es: "es",
+  pt: "pt-pt",
+  sr: "sr",
+  el: "el",
+};
+export const bookingFor = (lang: Locale) =>
+  `https://www.booking.com/hotel/ro/comfort-apartment-craiova1.${bookingLocale[lang]}.html`;
 export const fair =
   "https://www.primariacraiova.ro/ro/a/4101/colinde-%C8%99i-atmosfer%C4%83-de-poveste,-la-t%C3%A2rgul-de-cr%C4%83ciun-din-craiova";
 export const tabs = [

@@ -1,6 +1,6 @@
 import { Rules } from "./rules";
 import { Component, inject, signal } from "@angular/core";
-import { Ui, Icon, fair, MapLinks, booking } from "./shared";
+import { Ui, Icon, fair, MapLinks } from "./shared";
 import { RouterLink } from "@angular/router";
 @Component({
   imports: [Icon, RouterLink, MapLinks],
@@ -156,7 +156,7 @@ export class Info {
     @if (operator()) {
       <p class="preserve">{{ operator() }}</p>
     }
-    <a [href]="booking" target="_blank" rel="noopener noreferrer"
+    <a [href]="booking()" target="_blank" rel="noopener noreferrer"
       >{{ t("Contact gazdă", "Host contact") }} · Booking.com</a
     >
     <h2>{{ t("Date personale", "Personal data") }}</h2>
@@ -278,7 +278,7 @@ export class Info {
 export class Legal {
   ui = inject(Ui);
   t = this.ui.t;
-  booking = booking;
+  booking = inject(Ui).booking;
   operator = signal("");
   constructor() {
     fetch("/api/public")
@@ -345,12 +345,12 @@ export class Legal {
       }}
     </p>
 
-    <a [href]="booking" target="_blank" rel="noopener noreferrer"
+    <a [href]="booking()" target="_blank" rel="noopener noreferrer"
       >{{ t("Contact gazdă", "Host contact") }} · Booking.com</a
     >
   </article>`,
 })
 export class Terms {
   t = inject(Ui).t;
-  booking = booking;
+  booking = inject(Ui).booking;
 }

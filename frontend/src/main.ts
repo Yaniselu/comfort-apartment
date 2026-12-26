@@ -44,6 +44,13 @@ import { startMotion } from "./motion";
           }
         </nav>
         <div class="tools">
+          <a
+            class="btn book-top"
+            [href]="ui.booking()"
+            target="_blank"
+            rel="noopener noreferrer"
+            >{{ t("Rezervă", "Book") }}<i-co name="up" [s]="16"
+          /></a>
           <button
             class="btn white language"
             (click)="locale.showModal()"

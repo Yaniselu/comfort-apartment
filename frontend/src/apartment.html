@@ -102,7 +102,7 @@
     <div class="pair">
       <a
         class="btn dark"
-        [href]="booking"
+        [href]="booking()"
         target="_blank"
         rel="noopener noreferrer"
         >{{t('Rezervă pe Booking.com','Book on Booking.com')}}
@@ -112,6 +112,7 @@
   </section>
 </section>
 @if(panel()!==2){<ca-rules />}
+<ca-reviews [compact]="true" />
 <dialog
   #viewer
   class="viewer"

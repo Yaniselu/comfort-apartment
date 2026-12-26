@@ -10,7 +10,7 @@ import {
 } from "@angular/core";
 import { guestMessage, MessageLang } from "./guest-message";
 import { FormsModule } from "@angular/forms";
-import { Ui, Icon, MapLinks, booking, languages } from "./shared";
+import { Ui, Icon, MapLinks, languages } from "./shared";
 
 const fields = [
   ["address", "Adresa pentru navigație", "Address for navigation", "pin"],
@@ -104,7 +104,7 @@ export class CheckIn implements OnDestroy {
   ui = inject(Ui);
   t = this.ui.t;
   fields = fields;
-  booking = booking;
+  booking = inject(Ui).booking;
   fmt = fmt;
   input = "";
   show = signal(false);

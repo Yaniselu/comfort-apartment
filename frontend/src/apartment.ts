@@ -1,4 +1,5 @@
 import { Rules } from "./rules";
+import { Reviews } from "./reviews";
 import {
   Component,
   computed,
@@ -8,7 +9,7 @@ import {
   ElementRef,
 } from "@angular/core";
 import { ActivatedRoute, RouterLink } from "@angular/router";
-import { Ui, Icon, booking, IconName } from "./shared";
+import { Ui, Icon, IconName } from "./shared";
 import { rooms, photos } from "./photos";
 
 export const facilities: { icon: IconName; ro: string; en: string }[] = [
@@ -62,14 +63,14 @@ export const facilities: { icon: IconName; ro: string; en: string }[] = [
 
 @Component({
   selector: "ca-apartment",
-  imports: [Icon, RouterLink, Rules],
+  imports: [Icon, RouterLink, Rules, Reviews],
   templateUrl: "./apartment.html",
 })
 export class Apartment {
   t = inject(Ui).t;
 
   rooms = rooms;
-  booking = booking;
+  booking = inject(Ui).booking;
   facilities = facilities;
   viewer = viewChild.required<ElementRef<HTMLDialogElement>>("viewer");
   photos = photos;
