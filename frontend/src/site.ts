@@ -123,7 +123,7 @@ export const defaults: Settings = {
   ],
   booking: defaultBooking,
   places: [
-    { name: pair("Centrul Vechi", "Old Town"), note: pair("Străduțe pietonale, cafenele și terase", "Pedestrian streets, cafés and terraces"), cat: 1, icon: "museum", photo: "centre", query: "Strada Frații Buzești", point: "44.31539,23.79927", km: 3 },
+    { name: pair("Centrul Vechi", "Old Town"), note: pair("Străduțe pietonale, cafenele și terase", "Pedestrian streets, cafés and terraces"), cat: 1, icon: "museum", photo: "centre", query: "Strada Frații Buzești", point: "44.31655,23.79390", km: 3 },
     { name: pair("Parcul Romanescu", "Romanescu Park"), note: pair("Parcul Nicolae Romanescu · Lacul și podul suspendat", "Nicolae Romanescu Park · Lake and suspension bridge"), cat: 1, icon: "park", photo: "park", query: "Parcul Nicolae Romanescu, intrarea principală", point: "44.30156,23.79996", km: 2 },
     { name: pair("Muzeul de Artă", "Art Museum"), note: pair("Palatul Jean Mihail și lucrări de Brâncuși", "Jean Mihail Palace and works by Brâncuși"), cat: 1, icon: "museum", photo: "museum", query: "Muzeul de Artă Craiova", point: "44.31914,23.79509", km: 3 },
     { name: pair("Piața Mihai Viteazul", "Mihai Viteazul Square"), note: pair("Centrul orașului și Târgul de Crăciun, iarna", "City centre and the winter Christmas market"), cat: 1, icon: "pin", photo: "square", query: "Piața Mihai Viteazul", point: "44.31798,23.79493", km: 3 },
