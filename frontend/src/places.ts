@@ -228,6 +228,13 @@ const fold = (s: string) =>
               }}
             </a>
             <a
+              class="btn brand-uber"
+              [href]="links().uber"
+              target="_blank"
+              rel="noopener noreferrer"
+              ><i-co name="car" [s]="21" /> Uber</a
+            >
+            <a
               class="btn brand-bolt"
               [href]="links().bolt"
               (click)="copyForBolt()"
@@ -244,13 +251,6 @@ const fold = (s: string) =>
                 <path d="M14 1 4 14h7l-1 9L21 9h-8Z" /></svg
               >Bolt
             </a>
-            <a
-              class="btn brand-uber"
-              [href]="links().uber"
-              target="_blank"
-              rel="noopener noreferrer"
-              ><i-co name="car" [s]="21" /> Uber</a
-            >
           </div>
           <button class="copy-place" (click)="ui.copy(links().name)">
             <i-co name="copy" [s]="16" />{{ links().name }}
