@@ -28,9 +28,8 @@ test("estimates whole-group fares and favours a car within 3 lei", () => {
 test("pass destination to journey planners and provide a fallback address", () => {
   const links = addresses({
     query: "Gară, Piața Constantin Brâncuși",
-    ro: "Gara Craiova",
+    name: "Gara Craiova",
     point: "44.32883,23.81668",
-    km: 5,
   });
   const uber = new URL(links.uber).searchParams;
   assert.equal(uber.get("dropoff[formatted_address]"), links.name);
@@ -38,6 +37,9 @@ test("pass destination to journey planners and provide a fallback address", () =
   const payload = JSON.parse(new URL(links.bolt).searchParams.get("_p"));
   assert.equal(payload.destination_address, links.name);
   assert.equal(payload.destination_longitude, 23.81668);
-  assert.equal(new URL(links.bus).searchParams.get("destination"), links.name);
+  // The bus route goes to the exact pin; without one, to the address.
+  assert.equal(new URL(links.bus).searchParams.get("destination"), "44.32883,23.81668");
+  const plain = addresses({ query: "Strada Lipscani", name: "Lipscani" });
+  assert.equal(new URL(plain.bus).searchParams.get("destination"), "Strada Lipscani, Craiova, România");
   assert.equal(new URL(links.bus).searchParams.get("travelmode"), "transit");
 });
