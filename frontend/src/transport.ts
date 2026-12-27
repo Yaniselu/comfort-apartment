@@ -44,7 +44,7 @@ export function addresses(p: Destination) {
   const bus = new URL("https://www.google.com/maps/dir/");
   bus.searchParams.set("api", "1");
   bus.searchParams.set("travelmode", "transit");
-  bus.searchParams.set("destination", name);
+  bus.searchParams.set("destination", p.point || name);
   return { uber: uber.href, bolt: bolt.href, bus: bus.href, name };
 }
 

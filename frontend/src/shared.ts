@@ -390,8 +390,9 @@ export class MapLinks {
   private address = computed(() =>
     encodeURIComponent(this.query() + ", Craiova, România"),
   );
+  // With a pin, Google Maps opens the exact spot the host chose.
   google = computed(
-    () => "https://www.google.com/maps/search/?api=1&query=" + this.address(),
+    () => "https://www.google.com/maps/search/?api=1&query=" + (this.point() || this.address()),
   );
   waze = computed(
     () =>
