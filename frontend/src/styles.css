@@ -32,7 +32,6 @@ p {
   margin: 0;
 }
 body {
-  min-width: 320px;
   min-height: 100dvh;
   background:
     radial-gradient(ellipse at 2% 0%, #dfe9f3, transparent 58%),
@@ -5606,4 +5605,53 @@ html[data-theme="dark"] .rv-good::before {
 }
 .prerender a {
   color: inherit;
+}
+
+
+/* ───────── Touch: small text controls get a finger-sized hit area ───────── */
+.rv-all,
+.rv-translate,
+a.link,
+button.link {
+  position: relative;
+}
+:is(.rv-all, .rv-translate, a.link, button.link)::after {
+  content: "";
+  position: absolute;
+  inset: -10px -6px;
+}
+/* A fixed page background repaints on every scroll frame on phones. */
+@media (max-width: 760px), (pointer: coarse) {
+  body {
+    background-attachment: scroll;
+  }
+}
+/* Very narrow phones (folded screens, 280–340 px): everything stays on screen. */
+@media (max-width: 340px) {
+  header .tools {
+    gap: 5px;
+  }
+  header .wordmark small {
+    display: none;
+  }
+  header .tools .round {
+    width: 40px;
+    height: 40px;
+  }
+  header .language {
+    gap: 5px;
+    padding-inline: 8px;
+  }
+  header .language i-co {
+    display: none;
+  }
+}
+/* Below 360 px the slide arrows go under the button instead of beside it. */
+@media (max-width: 359px) {
+  .panorama .photo-controls {
+    position: static;
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 12px;
+  }
 }

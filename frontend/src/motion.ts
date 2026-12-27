@@ -26,12 +26,24 @@ export function startMotion() {
   const seen = new IntersectionObserver(
     (entries) => {
       for (const e of entries) {
-        if (!e.isIntersecting) continue;
+        // Shown as soon as any part is on screen, so a panel taller than the
+        // screen appears too, and at once if it is already above the screen
+        // (after a jump or a restored scroll position).
+        if (!e.isIntersecting && e.boundingClientRect.bottom > 0) continue;
         e.target.classList.add("in");
         seen.unobserve(e.target);
+        // In a sideways list (cards you swipe), the cards beside the screen
+        // are shown together with the ones on it.
+        const row = e.target.parentElement;
+        if (row && row.scrollWidth > row.clientWidth + 4)
+          for (const el of row.children)
+            if (el.classList.contains("rv") && !el.classList.contains("in")) {
+              el.classList.add("in");
+              seen.unobserve(el);
+            }
       }
     },
-    { rootMargin: "0px 0px -8% 0px", threshold: 0.08 },
+    { rootMargin: "0px 0px -4% 0px", threshold: 0 },
   );
   const scan = (node: ParentNode) => {
     const list = [
@@ -40,7 +52,8 @@ export function startMotion() {
     ];
     const groups = new Map<Element | null, number>();
     for (const el of list) {
-      if (el.classList.contains("rv") || el.closest("dialog, .hero")) continue;
+      // The admin page is a tool: everything there is shown at once.
+      if (el.classList.contains("rv") || el.closest("dialog, .hero, .admin")) continue;
       const order = groups.get(el.parentElement) ?? 0;
       groups.set(el.parentElement, order + 1);
       (el as HTMLElement).style.setProperty("--i", String(Math.min(order, 8)));
