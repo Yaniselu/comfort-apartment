@@ -1,16 +1,30 @@
-import { get, put, del, BlobPreconditionFailedError } from "@vercel/blob";
+import { get, head, put, del, BlobPreconditionFailedError, BlobNotFoundError } from "@vercel/blob";
 import { AccessError, execute, guide } from "../server/stays.js";
 import { publicSite, uploadKey } from "../server/site.js";
 
 const filename = "comfort/guide-v1.enc";
+// The ETag of a download can be changed by compression on the way (JSON is
+// served compressed), and then it never matches on a conditional write. The
+// metadata API gives the stored ETag. It is read first: if the file changes
+// in between, the write is refused and retried, never lost.
+async function storedEtag(pathname) {
+  try {
+    return (await head(pathname)).etag;
+  } catch (e) {
+    if (e instanceof BlobNotFoundError) return null;
+    throw e;
+  }
+}
 const store = {
   async read() {
+    const etag = await storedEtag(filename);
+    if (!etag) return null;
     const res = await get(filename, { access: "private", useCache: false });
     if (!res) return null;
-    if (res.statusCode !== 200 || !res.blob.etag) throw new AccessError(503);
+    if (res.statusCode !== 200) throw new AccessError(503);
     return {
       bytes: Buffer.from(await new Response(res.stream).arrayBuffer()),
-      etag: res.blob.etag,
+      etag,
     };
   },
   async write(bytes, etag) {
@@ -34,11 +48,14 @@ const siteFile = "comfort/site-v1.json";
 const photoPath = (key, thumb) => `comfort/photos/${key}${thumb ? "-t" : ""}`;
 const siteStore = {
   async read() {
+    const empty = { value: { settings: null, uploads: [] }, etag: undefined };
+    const etag = await storedEtag(siteFile);
+    if (!etag) return empty;
     const res = await get(siteFile, { access: "private", useCache: false });
-    if (!res) return { value: { settings: null, uploads: [] }, etag: undefined };
-    if (res.statusCode !== 200 || !res.blob.etag) throw new AccessError(503);
+    if (!res) return empty;
+    if (res.statusCode !== 200) throw new AccessError(503);
     const value = JSON.parse(await new Response(res.stream).text());
-    return { value, etag: res.blob.etag };
+    return { value, etag };
   },
   async write(value, etag) {
     try {

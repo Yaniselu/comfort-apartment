@@ -17,8 +17,27 @@ export class AccessError extends Error {
     this.reason = reason;
   }
 }
-function check(condition, status = 400) {
-  if (!condition) throw new AccessError(status);
+function check(condition, status = 400, reason) {
+  if (!condition) throw new AccessError(status, reason);
+}
+// Reads the site file, changes it and writes it back only if nobody else
+// wrote it meanwhile. On a clash (two tabs, two quick saves) it starts again
+// from the newer file, a few times, before giving up.
+async function changeSite(site, update) {
+  for (let attempt = 0; ; attempt++) {
+    const stored = await site.read();
+    const [value, result] = update(stored.value);
+    try {
+      await site.write(value, stored.etag);
+      return result;
+    } catch (e) {
+      if (!(e instanceof AccessError && e.status === 409) || attempt >= 3) {
+        if (e instanceof AccessError && e.status === 409) throw new AccessError(409, "busy");
+        throw e;
+      }
+      await new Promise((r) => setTimeout(r, 150 * (attempt + 1)));
+    }
+  }
 }
 function digest(text) {
   return createHash("sha256").update(text).digest("hex");
@@ -301,42 +320,49 @@ export async function execute({
     }
     case "admin/site": {
       check(site);
-      const stored = await site.read();
-      let settings;
-      try {
-        settings = siteSettings(body, stored.value.uploads || [], data.home || null);
-      } catch (e) {
-        if (e instanceof Invalid) throw new AccessError(400);
-        throw e;
-      }
-      const { uploads, ...rest } = settings;
-      await site.write({ settings: rest, uploads }, stored.etag);
-      return { site: publicSite(rest), uploads };
+      return changeSite(site, (value) => {
+        let settings;
+        try {
+          settings = siteSettings(body, value.uploads || [], data.home || null);
+        } catch (e) {
+          if (e instanceof Invalid) throw new AccessError(400);
+          throw e;
+        }
+        const { uploads, ...rest } = settings;
+        return [{ settings: rest, uploads }, { site: publicSite(rest), uploads }];
+      });
     }
     case "admin/upload": {
       check(site);
       check(typeof body.photo === "string" && typeof body.thumb === "string");
       const photo = picture(body.photo, 3_000_000);
       const thumb = picture(body.thumb, 400_000);
-      const stored = await site.read();
-      const uploads = stored.value.uploads || [];
-      check(uploads.length < 80, 409);
+      check(((await site.read()).value.uploads || []).length < 80, 409, "photo-limit");
       const name = "u-" + randomUUID();
       await site.putPhoto(name, photo, thumb);
-      uploads.push({ key: name, added: new Date(now).toISOString() });
-      await site.write({ ...stored.value, uploads }, stored.etag);
-      return { key: name, uploads };
+      try {
+        return await changeSite(site, (value) => {
+          const uploads = [...(value.uploads || [])];
+          check(uploads.length < 80, 409, "photo-limit");
+          uploads.push({ key: name, added: new Date(now).toISOString() });
+          return [{ ...value, uploads }, { key: name, uploads }];
+        });
+      } catch (e) {
+        // A photo that is not listed would never be shown or removed.
+        await site.delPhoto(name).catch(() => {});
+        throw e;
+      }
     }
     case "admin/photo-remove": {
       check(site && typeof body.key === "string" && uploadKey.test(body.key));
-      const stored = await site.read();
-      const settings = stored.value.settings;
-      // A photo still shown somewhere on the site cannot be removed.
-      check(!settings || !JSON.stringify(publicSite(settings)).includes(body.key), 409);
-      const uploads = (stored.value.uploads || []).filter((u) => u.key !== body.key);
-      await site.write({ ...stored.value, uploads }, stored.etag);
+      const result = await changeSite(site, (value) => {
+        // A photo still shown somewhere on the site cannot be removed.
+        check(!value.settings || !JSON.stringify(publicSite(value.settings)).includes(body.key), 409, "photo-used");
+        const uploads = (value.uploads || []).filter((u) => u.key !== body.key);
+        return [{ ...value, uploads }, { uploads }];
+      });
       await site.delPhoto(body.key);
-      return { uploads };
+      return result;
     }
     case "admin/export": {
       // Everything needed to rebuild the site and the guest codes. Photo files
@@ -367,11 +393,12 @@ export async function execute({
       data.home = home;
       await save();
       // Work the distances out again for the places already saved.
-      const stored = site ? await site.read() : null;
-      if (home && stored?.value.settings?.places) {
-        const settings = siteSettings(stored.value.settings, stored.value.uploads || [], home);
-        const { uploads, ...rest } = settings;
-        await site.write({ settings: rest, uploads }, stored.etag);
+      if (home && site) {
+        await changeSite(site, (value) => {
+          if (!value.settings?.places) return [value, null];
+          const { uploads, ...rest } = siteSettings(value.settings, value.uploads || [], home);
+          return [{ settings: rest, uploads }, null];
+        });
       }
       break;
     }
@@ -408,10 +435,10 @@ export async function execute({
           code,
         };
       }
-      let settings = null, stored = null;
+      let settings = null;
       if (b.site) {
         check(site);
-        stored = await site.read();
+        const stored = await site.read();
         try {
           settings = siteSettings(b.site, stored.value.uploads || [], home ?? data.home ?? null);
         } catch (e) {
@@ -425,7 +452,7 @@ export async function execute({
       await save();
       if (settings) {
         const { uploads, ...rest } = settings;
-        await site.write({ settings: rest, uploads }, stored.etag);
+        await changeSite(site, () => [{ settings: rest, uploads }, null]);
       }
       break;
     }

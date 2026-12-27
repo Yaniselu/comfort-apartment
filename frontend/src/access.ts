@@ -100,7 +100,10 @@ async function post<T>(
       ...(token ? { Authorization: "Bearer " + token } : {}),
     },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(10000),
+    // Photos can take a while on a slow phone connection.
+    signal: AbortSignal.timeout(path === "admin/upload" || path === "admin/import" ? 90000 : 15000),
+  }).catch((e: unknown) => {
+    throw e instanceof DOMException && e.name === "TimeoutError" ? "timeout" : e;
   });
   if (!res.ok) {
     // A 503 may name a server configuration problem the admin can fix.
@@ -460,6 +463,31 @@ export class Admin implements OnDestroy {
                           "Datele salvate au fost criptate cu alt APP_KEY. Pune înapoi cheia veche sau șterge fișierul comfort/guide-v1.enc din Vercel Blob.",
                           "Stored data was encrypted with another APP_KEY. Restore the old key or delete comfort/guide-v1.enc from Vercel Blob.",
                         )
+                      : e === "photo-used"
+                        ? this.t(
+                            "Poza apare încă pe site. Înlocuiește-o mai întâi acolo unde e folosită, apoi o poți șterge.",
+                            "This photo is still shown on the site. Replace it where it is used first, then delete it.",
+                          )
+                      : e === "photo-limit"
+                        ? this.t(
+                            "Ai atins limita de 80 de poze încărcate. Șterge câteva pe care nu le mai folosești.",
+                            "You reached the limit of 80 uploaded photos. Delete some you no longer use.",
+                          )
+                      : e === "busy"
+                        ? this.t(
+                            "Altă salvare era în curs. Așteaptă o clipă și încearcă din nou.",
+                            "Another save was in progress. Wait a moment and try again.",
+                          )
+                      : e === 413 || e === 415 || e === "encode"
+                        ? this.t(
+                            "Poza nu a putut fi citită. Folosește o poză JPG, PNG sau WebP (pe iPhone: Setări → Cameră → Formate → Cel mai compatibil).",
+                            "The photo could not be read. Use a JPG, PNG or WebP photo (on iPhone: Settings → Camera → Formats → Most Compatible).",
+                          )
+                      : e === "timeout"
+                        ? this.t(
+                            "Conexiunea e prea lentă. Încearcă din nou sau încarcă mai puține poze odată.",
+                            "The connection is too slow. Try again or upload fewer photos at once.",
+                          )
                       : e === "backup-site"
                         ? this.t(
                             "Copia folosește poze care nu mai există pe server. Încarcă-le din nou sau alege altă copie.",

@@ -26,14 +26,37 @@ const builtin = photos.map((p) => String(p.id));
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
 
 // Resizes a picture in the browser before it is sent, so uploads stay small.
+// Opens a picture in any browser: createImageBitmap where it works, else an
+// <img> (older Safari, and HEIC photos, which only Safari can open).
+async function open(file: File): Promise<{ image: CanvasImageSource; width: number; height: number; done(): void }> {
+  try {
+    const b = await createImageBitmap(file, { imageOrientation: "from-image" });
+    return { image: b, width: b.width, height: b.height, done: () => b.close() };
+  } catch {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.decoding = "async";
+    img.src = url;
+    try {
+      await img.decode();
+    } catch {
+      URL.revokeObjectURL(url);
+      throw "encode";
+    }
+    return { image: img, width: img.naturalWidth, height: img.naturalHeight, done: () => URL.revokeObjectURL(url) };
+  }
+}
 async function encode(file: File, max: number, quality: number): Promise<string> {
-  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+  const pic = await open(file);
+  if (!pic.width || !pic.height) throw "encode";
+  const scale = Math.min(1, max / Math.max(pic.width, pic.height));
   const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
+  canvas.width = Math.max(1, Math.round(pic.width * scale));
+  canvas.height = Math.max(1, Math.round(pic.height * scale));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw "encode";
+  ctx.drawImage(pic.image, 0, 0, canvas.width, canvas.height);
+  pic.done();
   const blob = async (type: string) => new Promise<Blob | null>((r) => canvas.toBlob(r, type, quality));
   let out = await blob("image/webp");
   // Older Safari cannot write WebP; JPEG works everywhere.
@@ -45,6 +68,8 @@ async function encode(file: File, max: number, quality: number): Promise<string>
     reader.onerror = () => reject("encode");
     reader.readAsDataURL(out);
   });
+  // Free the canvas memory at once: phones have little to spare.
+  canvas.width = canvas.height = 0;
   return url.slice(url.indexOf(",") + 1);
 }
 
@@ -282,7 +307,8 @@ export class AdminSite {
     this.uploading.set(true);
     await this.host().perform(async () => {
       for (const file of list) {
-        if (!file.type.startsWith("image/") || file.size > 40_000_000) throw 415;
+        // Some phones send photos with no type; the browser decides if it can open them.
+        if ((file.type && !file.type.startsWith("image/")) || file.size > 40_000_000) throw 415;
         const photo = await encode(file, 1920, 0.82);
         const thumb = await encode(file, 480, 0.72);
         const r = await this.host().api<{ key: string; uploads: Upload[] }>("upload", { photo, thumb });

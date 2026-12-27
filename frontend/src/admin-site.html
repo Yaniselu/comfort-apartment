@@ -211,7 +211,7 @@
     <h2><i-co name="images" [s]="20" />{{t('Pozele tale','Your photos')}}</h2>
     <label class="btn dark as-upload" [class.busy]="uploading()">
       <i-co name="plus" [s]="17" />{{uploading() ? t('Se încarcă…','Uploading…') : t('Încarcă poze','Upload photos')}}
-      <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple (change)="upload($event)" [disabled]="uploading()" />
+      <input type="file" accept="image/*" multiple (change)="upload($event)" [disabled]="uploading()" />
     </label>
   </div>
   <p class="as-note">{{t('Pozele încărcate sunt micșorate automat. Apoi le alegi mai jos pentru slideshow, galerie sau check-in.','Uploaded photos are resized automatically. Then choose them below for the slideshow, gallery or check-in.')}}</p>
