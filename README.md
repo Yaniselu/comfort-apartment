@@ -43,6 +43,7 @@ La `/admin` gazda poate gestiona:
 - **Coduri:** coduri de check-in pe perioade, pe care le poate bloca sau șterge. Mesajul pentru oaspete se generează în limba aleasă.
 - **Apartament:** datele private pentru oaspeți, în fiecare limbă.
 - **Conținut:** descrierea, facilitățile, regulile, checklist-ul de plecare și linkul Booking.com.
+- **Locuri:** locurile utile (adaugă, editează, șterge, ordonează). Pentru fiecare loc lipești un link Google Maps; distanța și costul cu Bolt, Uber și autobuzul se calculează automat din locația apartamentului. Locația apartamentului rămâne criptată pe server; pe site apar doar distanțele, rotunjite la kilometru.
 - **Recenzii:** nota totală, notele pe categorii și recenziile, cu traduceri.
 - **Poze:** încărcare, slideshow, galerie, poza de check-in.
 - **Setări:** orele de check-in și check-out, utilizatorul și parola, copia de siguranță (descărcare și restaurare).

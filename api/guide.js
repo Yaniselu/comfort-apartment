@@ -125,6 +125,8 @@ const paths = new Set([
   "admin/photo-remove",
   "admin/export",
   "admin/import",
+  "admin/home",
+  "admin/resolve",
 ]);
 // Most requests are tiny; settings and photos need more room.
 const bodyLimit = { "admin/site": 600_000, "admin/upload": 4_200_000, "admin/import": 1_500_000 };

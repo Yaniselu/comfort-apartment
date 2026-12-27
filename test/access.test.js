@@ -304,3 +304,80 @@ test("backup export and import", async () => {
     await assert.rejects(call("admin/import", { backup: bad }, auth), { status: 400 });
   await assert.rejects(call("admin/export", {}), { status: 401 });
 });
+
+test("places: validation, distances from the private apartment pin, short map links", async () => {
+  let data, file = { value: { settings: null, uploads: [] }, etag: undefined };
+  const store = { read: async () => data, write: async (bytes, etag) => { data = { bytes, etag: (etag || 0) + 1 }; } };
+  const site = {
+    read: async () => file,
+    write: async (value) => { file = { value: JSON.parse(JSON.stringify(value)), etag: "e" }; },
+    putPhoto: async () => {},
+    delPhoto: async () => {},
+  };
+  const key = randomBytes(32);
+  const call = (route, body = {}, bearer) =>
+    execute({ route, body, bearer, store, key, password: "server-pass", site, now });
+  const auth = "Bearer " + (await call("login", { username: "admin", password: "server-pass" })).token;
+  const base = {
+    times: { checkin: "15:00", checkout: "11:00" },
+    hero: [{ room: "living", photo: "29", focus: "50% 50%" }],
+    gallery: [],
+    checkinPhoto: "34",
+    missingPhoto: "25",
+  };
+  const centre = { name: { ro: "Centrul Vechi", en: "Old Town" }, note: { ro: "Terase" }, cat: 1, icon: "museum", photo: "centre", query: "Strada Frații Buzești", point: "44.31539,23.79927", km: 3 };
+  // Without the apartment pin the host's own distance is kept.
+  let r = await call("admin/site", { ...base, places: [centre, { ...centre, point: undefined, km: null, name: { en: "Pharmacies" } }] }, auth);
+  assert.equal(r.site.places[0].km, 3);
+  assert.equal(r.site.places[1].km, null);
+  for (const bad of [
+    { ...centre, cat: 9 },
+    { ...centre, icon: "<svg>" },
+    { ...centre, photo: "../x" },
+    { ...centre, name: { bg: "only bulgarian" } },
+    { ...centre, query: "" },
+    { ...centre, point: "91,200" },
+    { ...centre, point: "40.71,-74.00" },
+    { ...centre, point: "44.3;alert(1)" },
+    { ...centre, km: -1 },
+    { ...centre, km: "3" },
+  ]) await assert.rejects(call("admin/site", { ...base, places: [bad] }, auth), { status: 400 }, JSON.stringify(bad));
+  await assert.rejects(call("admin/site", { ...base, places: Array(61).fill(centre) }, auth), { status: 400 });
+  // The apartment pin: distances are worked out, the pin stays private.
+  await assert.rejects(call("admin/home", { point: "not a pin" }, auth), { status: 400 });
+  const home = "44.30300,23.78000";
+  r = await call("admin/home", { point: home }, auth);
+  assert.equal(r.home, home);
+  assert.equal(r.site.places[0].km, 3); // ≈ 2.1 km straight × 1.3 → 3
+  assert.equal(JSON.stringify(r.site).includes("44.303"), false);
+  assert.equal(JSON.stringify(file).includes("44.303"), false);
+  assert.equal(data.bytes.includes("44.303"), false);
+  r = await call("admin/site", { ...base, places: [{ ...centre, point: "44.31881,23.88910", km: 1 }] }, auth);
+  assert.equal(r.site.places[0].km, 12); // ≈ 8.9 km straight × 1.3
+  // Backups keep the pin; a restore brings it back.
+  const backup = await call("admin/export", {}, auth);
+  assert.equal(backup.home, home);
+  await call("admin/home", { point: null }, auth);
+  assert.equal((await call("admin/dashboard", {}, auth)).home, null);
+  await call("admin/import", { backup }, auth);
+  assert.equal((await call("admin/dashboard", {}, auth)).home, home);
+  // Short links: only Google's map hosts, only the redirect target is read.
+  const real = globalThis.fetch;
+  const seen = [];
+  globalThis.fetch = async (url) => {
+    seen.push(url);
+    return new Response(null, { status: 302, headers: { location: "https://www.google.com/maps/place/Parcul+Romanescu/@44.3,23.7,17z/data=!3d44.30156!4d23.79996" } });
+  };
+  try {
+    const out = await call("admin/resolve", { url: "https://maps.app.goo.gl/abc123" }, auth);
+    assert.match(out.url, /!3d44\.30156!4d23\.79996/);
+    assert.deepEqual(seen, ["https://maps.app.goo.gl/abc123"]);
+    for (const url of ["http://maps.app.goo.gl/x", "https://evil.example/maps", "https://169.254.169.254/", "file:///etc/passwd", 42])
+      await assert.rejects(call("admin/resolve", { url }, auth), { status: 400 }, String(url));
+    globalThis.fetch = async () => new Response(null, { status: 302, headers: { location: "https://evil.example/" } });
+    await assert.rejects(call("admin/resolve", { url: "https://maps.app.goo.gl/abc123" }, auth), { status: 400 });
+    await assert.rejects(call("admin/resolve", { url: "https://maps.app.goo.gl/abc123" }), { status: 401 });
+  } finally {
+    globalThis.fetch = real;
+  }
+});

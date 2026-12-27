@@ -56,8 +56,9 @@ type Dashboard = {
   user?: string;
   site?: Settings | null;
   uploads?: Upload[];
+  home?: string | null;
 };
-type Tab = "codes" | "guide" | "content" | "reviews" | "photos" | "settings";
+type Tab = "codes" | "guide" | "content" | "places" | "reviews" | "photos" | "settings";
 // Each apartment field holds one text per site language while editing.
 type Editing = Record<(typeof fields)[number][0], Partial<Record<string, string>>>;
 // datetime-local value in the browser's time zone (the host is in Romania).
@@ -294,6 +295,7 @@ export class Admin implements OnDestroy {
     { id: "codes", icon: "key", ro: "Coduri", en: "Codes" },
     { id: "guide", icon: "house", ro: "Apartament", en: "Apartment" },
     { id: "content", icon: "info", ro: "Conținut", en: "Content" },
+    { id: "places", icon: "map", ro: "Locuri", en: "Places" },
     { id: "reviews", icon: "star", ro: "Recenzii", en: "Reviews" },
     { id: "photos", icon: "images", ro: "Poze", en: "Photos" },
     { id: "settings", icon: "clock", ro: "Setări", en: "Settings" },
@@ -302,7 +304,8 @@ export class Admin implements OnDestroy {
     perform: (action) => this.perform(action),
     api: (path, data) => this.api(path, data),
     signOut: () => this.clear(),
-    stored: (site, uploads) => this.state.update((s) => s && { ...s, site, uploads }),
+    stored: (site, uploads, home) =>
+      this.state.update((s) => s && { ...s, site, uploads, ...(home === undefined ? {} : { home }) }),
   };
   go(tab: Tab) {
     this.tab.set(tab);

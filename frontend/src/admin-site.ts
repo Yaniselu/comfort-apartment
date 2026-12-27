@@ -3,17 +3,18 @@ import { FormsModule } from "@angular/forms";
 import { Ui, Icon, languages } from "./shared";
 import { rooms, photos } from "./photos";
 import { Lang, Review, Translated } from "./reviews-data";
-import { Site, Settings, Category, Item, Text, categoryNames, defaults, photoUrl, roomName, iconChoices } from "./site";
+import { Site, Settings, Category, Item, Text, Place, categoryNames, defaults, photoUrl, roomName, iconChoices, placeCategories, placeImages, placePhoto } from "./site";
+import { compareTrip, parseMapLink, roadKm } from "./transport";
 
 export type Upload = { key: string; added: string };
 export type Host = {
   perform(action: () => Promise<void>): Promise<void>;
   api<T>(path: string, data?: unknown): Promise<T>;
   signOut(): void;
-  stored(site: Settings, uploads: Upload[]): void;
+  stored(site: Settings, uploads: Upload[], home?: string | null): void;
 };
-type Section = "content" | "reviews" | "photos" | "settings";
-type Where = { kind: "hero" | "gallery" | "checkin" | "missing"; index?: number };
+type Section = "content" | "reviews" | "photos" | "places" | "settings";
+type Where = { kind: "hero" | "gallery" | "checkin" | "missing" | "place"; index?: number };
 
 // Countries offered for a guest, shown by name in the admin's language.
 const countries = [
@@ -55,12 +56,13 @@ async function encode(file: File, max: number, quality: number): Promise<string>
 export class AdminSite {
   ui = inject(Ui);
   t = this.ui.t;
-  private site = inject(Site);
+  site = inject(Site);
   host = input.required<Host>();
   section = input.required<Section>();
   saved = input<Settings | null>(null);
   uploads = input<Upload[]>([]);
   user = input("admin");
+  home = input<string | null>(null);
   langs = languages;
   rooms = rooms;
   categories = Object.keys(categoryNames) as Category[];
@@ -93,12 +95,14 @@ export class AdminSite {
     food: ["Bucătărie", "Kitchen"], shopping: ["Cumpărături", "Shopping"], images: ["Poze", "Photos"], house: ["Casă", "House"],
     language: ["Limbi", "Languages"], bus: ["Autobuz", "Bus"], train: ["Tren", "Train"], plane: ["Avion", "Plane"],
     sun: ["Soare", "Sun"], map: ["Hartă", "Map"], bell: ["Clopoțel", "Bell"],
+    museum: ["Muzeu / clădire", "Museum / building"], park: ["Parc", "Park"], hospital: ["Spital", "Hospital"], pill: ["Farmacie", "Pharmacy"],
   };
   countryList = computed(() => {
     const names = this.names("region");
     return countries.map((c) => ({ code: c, name: names(c) })).sort((a, b) => a.name.localeCompare(b.name));
   });
   photosAll = computed(() => [...builtin, ...this.files().map((f) => f.key)]);
+  placePhotosAll = computed(() => [...placeImages, ...this.files().map((f) => f.key), ...builtin]);
 
   ngOnInit() {
     this.draft = clone({ ...defaults, ...(this.saved() ?? {}) });
@@ -106,6 +110,7 @@ export class AdminSite {
     this.files.set(this.uploads());
     this.account.username = this.user();
     this.bookingInput = `https://www.booking.com/hotel/${this.draft.booking}.html`;
+    this.homePoint.set(this.home());
   }
   // ── Content ────────────────────────────────────────────
   addItem(list: Item[]) {
@@ -250,6 +255,9 @@ export class AdminSite {
     } else if (w.kind === "gallery") {
       if (w.index === undefined) this.draft.gallery.push({ photo, room: "living", ro: "", en: "" });
       else this.draft.gallery[w.index].photo = photo;
+    } else if (w.kind === "place") {
+      const e = this.place();
+      if (e) e.place.photo = photo;
     } else if (w.kind === "checkin") this.draft.checkinPhoto = photo;
     else this.draft.missingPhoto = photo;
     this.picker()?.nativeElement.close();
@@ -264,7 +272,7 @@ export class AdminSite {
   }
   used(photo: string) {
     const d = this.draft;
-    return d.hero.some((h) => h.photo === photo) || d.gallery.some((g) => g.photo === photo) || d.checkinPhoto === photo || d.missingPhoto === photo;
+    return d.hero.some((h) => h.photo === photo) || d.gallery.some((g) => g.photo === photo) || d.places.some((p) => p.photo === photo) || d.checkinPhoto === photo || d.missingPhoto === photo;
   }
   async upload(e: Event) {
     const input = e.target as HTMLInputElement;
@@ -292,6 +300,127 @@ export class AdminSite {
       this.host().stored(this.saved() ?? this.payload(), r.uploads);
       this.confirm.set("");
       this.ui.notify(this.t("Poză ștearsă", "Photo deleted"));
+    });
+  }
+
+  // ── Places ─────────────────────────────────────────────
+  placeCats = placeCategories.slice(1);
+  placePhoto = placePhoto;
+  homePoint = signal<string | null>(null);
+  homeInput = "";
+  plang = signal<Lang>("ro");
+  place = signal<{ index: number; place: Place } | null>(null);
+  where = "";
+  finding = signal(false);
+  mapUrl(point: string) {
+    return `https://www.google.com/maps/search/?api=1&query=${point}`;
+  }
+  trip(km: number) {
+    return compareTrip(km, 2);
+  }
+  // With the apartment's pin and the place's pin, the distance is automatic.
+  placeKm(p: Place) {
+    const home = this.homePoint();
+    return home && p.point ? roadKm(home, p.point) : typeof p.km === "number" && p.km > 0 ? p.km : null;
+  }
+  newPlace() {
+    this.plang.set("ro");
+    this.where = "";
+    this.place.set({ index: -1, place: { name: {}, note: {}, cat: 1, icon: "pin", photo: "centre", query: "", km: null } });
+  }
+  editPlace(i: number) {
+    const place = clone(this.draft.places[i]);
+    place.note ??= {};
+    this.plang.set("ro");
+    this.where = place.point ?? "";
+    this.place.set({ index: i, place });
+  }
+  // A link or coordinates → the pin; short links are opened by the server.
+  private async findPoint(value: string) {
+    let found = parseMapLink(value);
+    if (!found.point && /^https:\/\/(maps\.app\.goo\.gl|goo\.gl|g\.co)\//i.test(value.trim())) {
+      const r = await this.host().api<{ url: string }>("resolve", { url: value.trim() });
+      found = parseMapLink(r.url);
+    }
+    return found;
+  }
+  private findError(e: unknown) {
+    this.ui.notify(
+      e === 401
+        ? this.t("Sesiunea a expirat. Intră din nou.", "Your session expired. Sign in again.")
+        : this.t("Nu am găsit locul din link. Deschide locul în Google Maps, apasă Distribuie → Copiază linkul și lipește-l aici, sau scrie coordonatele (ex. 44.31539, 23.79927).", "Could not find the place in this link. Open the place in Google Maps, tap Share → Copy link and paste it here, or enter coordinates (e.g. 44.31539, 23.79927)."),
+    );
+  }
+  async locate(p: Place) {
+    if (!this.where.trim() || this.finding()) return;
+    this.finding.set(true);
+    try {
+      const found = await this.findPoint(this.where);
+      if (!found.point) throw 0;
+      p.point = found.point;
+      if (found.name && !p.name.ro && !p.name.en) p.name.ro = found.name;
+      if (!p.query.trim()) p.query = found.name || p.name.ro || p.name.en || "";
+      this.ui.notify(this.t("Locul a fost găsit pe hartă", "Place found on the map"));
+    } catch (e) {
+      this.findError(e);
+    }
+    this.finding.set(false);
+  }
+  placeProblem(p: Place) {
+    if (this.missing(p.name)) return this.t("Scrie numele locului în română sau engleză.", "Enter the place name in Romanian or English.");
+    if (!p.query.trim()) return this.t("Scrie adresa pentru navigare.", "Enter the address for navigation.");
+    if (p.km !== null && p.km !== undefined && (p.km as unknown) !== "" && !(this.homePoint() && p.point) && !(p.km >= 1 && p.km <= 500))
+      return this.t("Distanța trebuie să fie între 1 și 500 km (sau lasă câmpul gol).", "The distance must be 1–500 km (or leave it empty).");
+    return "";
+  }
+  keepPlace() {
+    const e = this.place();
+    if (!e || this.placeProblem(e.place)) return;
+    const p = e.place;
+    for (const t of [p.name, p.note]) for (const k of Object.keys(t) as Lang[]) if (!t[k]?.trim()) delete t[k];
+    p.query = p.query.trim();
+    p.km = this.placeKm(p);
+    if (!p.point) delete p.point;
+    if (!p.illustrative) delete p.illustrative;
+    if (e.index < 0) this.draft.places.push(p);
+    else this.draft.places[e.index] = p;
+    this.place.set(null);
+    this.save(this.t("Loc salvat", "Place saved"));
+  }
+  removePlace(i: number) {
+    this.draft.places.splice(i, 1);
+    this.confirm.set("");
+    this.save(this.t("Loc șters", "Place deleted"));
+  }
+  setHome() {
+    if (this.finding()) return;
+    this.finding.set(true);
+    this.findPoint(this.homeInput)
+      .then((found) => {
+        if (!found.point) throw 0;
+        return this.storeHome(found.point);
+      })
+      .catch((e) => this.findError(e))
+      .finally(() => this.finding.set(false));
+  }
+  clearHome() {
+    void this.storeHome(null);
+  }
+  private storeHome(point: string | null) {
+    return this.host().perform(async () => {
+      const r = await this.host().api<{ home: string | null; site: Settings | null; uploads: Upload[] }>("home", { point });
+      this.homePoint.set(r.home);
+      this.homeInput = "";
+      if (r.site?.places) {
+        this.draft.places = clone(r.site.places);
+        this.site.apply(r.site);
+      }
+      this.host().stored(r.site ?? this.payload(), r.uploads, r.home);
+      this.ui.notify(
+        point
+          ? this.t("Locația apartamentului a fost salvată. Distanțele s-au recalculat.", "Apartment location saved. Distances were worked out again.")
+          : this.t("Locația apartamentului a fost ștearsă.", "Apartment location removed."),
+      );
     });
   }
 

@@ -302,6 +302,11 @@ export class Ui {
   }
   toast = signal("");
   timer = 0;
+  // An English site text in another language, from the dictionary.
+  translate = (en: string, code: string): string => {
+    const key = en.replace(/\s+/g, " ").trim();
+    return (this.messages()?.get(key) as Record<string, string> | undefined)?.[code] ?? en;
+  };
   t = (ro: string, en: string): string => {
     const code = this.lang();
     if (code === "ro") return ro;

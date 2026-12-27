@@ -9,8 +9,8 @@ import {
 import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
 import { Ui, Icon } from "./shared";
-import { Site } from "./site";
-import type { Lang, Link } from "./brain";
+import { Site, Text, defaults } from "./site";
+import type { Lang, Link, Overrides } from "./brain";
 
 // The knowledge base loads only when someone opens the assistant.
 let brain: Promise<typeof import("./brain")> | undefined;
@@ -176,7 +176,7 @@ export class Assistant {
     this.messages.set(history);
     this.busy.set(true);
     const { answer } = await loadBrain();
-    const reply = answer(content, this.ui.lang() as Lang);
+    const reply = answer(content, this.ui.lang() as Lang, this.placeAnswers());
     // A short pause so the reply reads like a reply, not a page jump.
     setTimeout(() => {
       this.messages.set([
@@ -193,6 +193,55 @@ export class Assistant {
       this.unknown.set(reply.topic === "unknown");
       this.busy.set(false);
     }, 450 + Math.min(700, reply.text.length * 2));
+  }
+  // When the host has changed the places, the answers about sights, food,
+  // shopping and health list the host's places instead of the built-in text.
+  private placeAnswers(): Overrides {
+    const list = this.site.settings().places;
+    if (JSON.stringify(list) === JSON.stringify(defaults.places)) return {};
+    const say = (v: Text, lang: Lang) =>
+      v[lang] || (lang === "ro" ? v.ro || v.en : lang === "en" ? v.en || v.ro : this.ui.translate(v.en || v.ro || "", lang)) || "";
+    const make = (cat: number, intro: Record<Lang, string>) => (lang: Lang) => {
+      const items = list.filter((p) => p.cat === cat);
+      if (!items.length) return "";
+      const lines = items.slice(0, 8).map((p) => {
+        const note = say(p.note, lang);
+        return `- ${say(p.name, lang)}${p.km ? ` (${p.km} km)` : ""}${note ? ": " + note : ""}`;
+      });
+      return [intro[lang], ...lines, outro[lang]].join("\n");
+    };
+    const outro: Record<Lang, string> = {
+      ro: "Pe pagina Locuri utile vezi distanța și costul estimat cu Bolt, Uber sau autobuzul.",
+      en: "On the Places page you can see the distance and the estimated cost by Bolt, Uber or bus.",
+      bg: "На страницата Полезни места ще видите разстоянието и ориентировъчната цена с Bolt, Uber или автобус.",
+      es: "En la página Lugares útiles verás la distancia y el coste estimado en Bolt, Uber o autobús.",
+      pt: "Na página Locais úteis vê a distância e o custo estimado de Bolt, Uber ou autocarro.",
+      sr: "Na stranici Korisna mesta vidite udaljenost i procenjenu cenu za Bolt, Uber ili autobus.",
+      el: "Στη σελίδα Χρήσιμα μέρη θα δείτε την απόσταση και το εκτιμώμενο κόστος με Bolt, Uber ή λεωφορείο.",
+    };
+    return {
+      sights: make(1, {
+        ro: "Ce merită văzut în Craiova:", en: "Worth seeing in Craiova:", bg: "Какво да видите в Крайова:",
+        es: "Qué ver en Craiova:", pt: "O que ver em Craiova:", sr: "Šta vredi videti u Krajovi:", el: "Τι αξίζει να δείτε στην Κραϊόβα:",
+      }),
+      shopping: make(2, {
+        ro: "Pentru cumpărături:", en: "For shopping:", bg: "За пазаруване:", es: "Para ir de compras:",
+        pt: "Para compras:", sr: "Za kupovinu:", el: "Για ψώνια:",
+      }),
+      food: make(3, {
+        ro: "Restaurante recomandate:", en: "Recommended restaurants:", bg: "Препоръчани ресторанти:",
+        es: "Restaurantes recomendados:", pt: "Restaurantes recomendados:", sr: "Preporučeni restorani:", el: "Προτεινόμενα εστιατόρια:",
+      }),
+      health: make(4, {
+        ro: "În caz de urgență sună imediat la 112 (ambulanță, poliție, pompieri). Aproape de apartament:",
+        en: "In an emergency call 112 right away (ambulance, police, fire). Near the apartment:",
+        bg: "При спешен случай звънете веднага на 112 (линейка, полиция, пожарна). Близо до апартамента:",
+        es: "En caso de urgencia llama de inmediato al 112 (ambulancia, policía, bomberos). Cerca del apartamento:",
+        pt: "Em caso de emergência ligue de imediato para o 112 (ambulância, polícia, bombeiros). Perto do apartamento:",
+        sr: "U hitnom slučaju odmah pozovite 112 (hitna pomoć, policija, vatrogasci). Blizu apartmana:",
+        el: "Σε έκτακτη ανάγκη καλέστε αμέσως το 112 (ασθενοφόρο, αστυνομία, πυροσβεστική). Κοντά στο διαμέρισμα:",
+      }),
+    };
   }
   lastUnknown() {
     return this.unknown() && !this.busy();

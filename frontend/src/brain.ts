@@ -527,7 +527,9 @@ export function languageOf(text: string, site: Lang): Lang {
 
 const small = new Set(["greeting", "thanks", "identity"]);
 
-export function answer(question: string, site: Lang): Reply {
+// Answers the host can change from the admin page (the places), by topic.
+export type Overrides = Partial<Record<string, (lang: Lang) => string>>;
+export function answer(question: string, site: Lang, overrides: Overrides = {}): Reply {
   const lang = languageOf(question, site);
   const tokens = normalize(question).split(" ").filter(Boolean);
   let ranked = score(tokens);
@@ -554,7 +556,7 @@ export function answer(question: string, site: Lang): Reply {
         links.push({ label: pages[id].label[lang], href: pages[id].href });
       }
   return {
-    text: shown.map((p) => p.topic.answer[lang]).join("\n\n"),
+    text: shown.map((p) => overrides[p.topic.id]?.(lang) || p.topic.answer[lang]).join("\n\n"),
     links: links.slice(0, 2),
     topic: shown.map((p) => p.topic.id).join("+"),
   };

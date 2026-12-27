@@ -310,17 +310,143 @@
   <button class="btn dark" (click)="save(t('Pozele au fost salvate','Photos saved'))"><i-co name="check" [s]="17" />{{t('Salvează pozele','Save photos')}}</button>
 </div>
 
-<dialog #picker class="msg-sheet as-picker" (close)="picking.set(null)" (click)="$event.target===picker && picker.close()">
-  <div class="msg-body">
-    <button type="button" class="round white close" (click)="picker.close()" [attr.aria-label]="t('Închide','Close')"><i-co name="x" [s]="18" /></button>
-    <h2><i-co name="images" [s]="20" />{{t('Alege o poză','Choose a photo')}}</h2>
-    <div class="as-grid">
-      @for (p of photosAll(); track p) {
-      <button type="button" (click)="chosen(p)"><img [src]="photoUrl(p, true)" alt="" loading="lazy" /></button>
+}
+
+@case ('places') {
+<section class="panel pad as-block">
+  <h2><i-co name="pin" [s]="20" />{{t('De unde se calculează distanțele','Where distances are measured from')}}</h2>
+  <p class="as-note">{{t('Lipește o singură dată linkul Google Maps al apartamentului (în Google Maps: apeși pe clădire → Distribuie → Copiază linkul). Rămâne privat: pe site apar doar distanțele, rotunjite la kilometru. Apoi distanța și costul cu Bolt, Uber și autobuzul se calculează singure pentru fiecare loc.','Paste the apartment\'s Google Maps link once (in Google Maps: tap the building → Share → Copy link). It stays private: the site shows only distances, rounded to the kilometre. Then the distance and the Bolt, Uber and bus costs are worked out for every place.')}}</p>
+  @if (homePoint(); as h) {
+  <p class="as-ok"><i-co name="check" [s]="17" />{{t('Locația apartamentului e salvată.','The apartment location is saved.')}}
+    <a class="link" [href]="mapUrl(h)" target="_blank" rel="noopener noreferrer">{{t('Verifică pe hartă','Check on the map')}}</a></p>
+  } @else {
+  <p class="as-warn">{{t('Încă nu e salvată: până atunci scrii distanța de mână la fiecare loc.','Not saved yet: until then you enter each place\'s distance by hand.')}}</p>
+  }
+  <label>{{t('Link Google Maps sau coordonate','Google Maps link or coordinates')}}
+    <input name="home-link" [(ngModel)]="homeInput" maxlength="300" placeholder="https://maps.app.goo.gl/…  ·  44.30, 23.79" />
+  </label>
+  <div class="pair">
+    <button class="btn dark" [disabled]="!homeInput.trim() || finding()" (click)="setHome()"><i-co name="pin" [s]="17" />{{t('Salvează locația apartamentului','Save the apartment location')}}</button>
+    @if (homePoint()) {<button class="btn white" (click)="clearHome()">{{t('Șterge locația','Remove location')}}</button>}
+  </div>
+</section>
+
+<section class="panel pad as-block">
+  <div class="as-head">
+    <h2><i-co name="map" [s]="20" />{{t('Locuri utile','Places')}} <span class="count">{{draft.places.length}}</span></h2>
+    @if (!place()) {
+    <button class="btn dark" [disabled]="draft.places.length >= 60" (click)="newPlace()"><i-co name="plus" [s]="17" />{{t('Adaugă loc','Add place')}}</button>
+    }
+  </div>
+  <p class="as-note">{{t('Primele 4 locuri din listă apar pe prima pagină, la „Descoperă Craiova”.','The first 4 places in the list appear on the home page, under “Explore Craiova”.')}}</p>
+
+  @if (place(); as e) {
+  <form class="as-review-form" (ngSubmit)="keepPlace()" autocomplete="off">
+    <h3>{{e.index < 0 ? t('Loc nou','New place') : t('Editează locul','Edit place')}}</h3>
+    <label>{{t('Unde este? Link Google Maps sau coordonate','Where is it? Google Maps link or coordinates')}}
+      <span class="as-find">
+        <input name="p-where" [(ngModel)]="where" maxlength="300" placeholder="https://maps.app.goo.gl/…" (keydown.enter)="$event.preventDefault(); locate(e.place)" />
+        <button type="button" class="btn white" [disabled]="!where.trim() || finding()" (click)="locate(e.place)"><i-co name="search" [s]="17" />{{finding() ? t('Caut…','Finding…') : t('Găsește','Find')}}</button>
+      </span>
+    </label>
+    @if (e.place.point) {
+    <p class="as-ok"><i-co name="pin" [s]="17" />{{e.place.point}}
+      <a class="link" [href]="mapUrl(e.place.point)" target="_blank" rel="noopener noreferrer">{{t('Vezi pe hartă','View on map')}}</a>
+      <button type="button" class="link red" (click)="e.place.point = undefined">{{t('Scoate','Remove')}}</button></p>
+    }
+    <div class="as-langs" role="tablist">
+      @for (l of langs; track l.code) {
+      <button type="button" role="tab" class="as-lang" [class.on]="plang()===l.code" [attr.aria-selected]="plang()===l.code" (click)="plang.set(l.code)">
+        <img [src]="'/flags/'+l.flag+'.svg'" alt="" width="18" height="18" />{{l.code.toUpperCase()}}
+        @if (e.place.name[l.code]) {<i-co name="check" [s]="13" />}
+      </button>
       }
     </div>
-  </div>
-</dialog>
+    @for (code of [plang()]; track code) {
+    <div class="as-texts" [attr.lang]="code">
+      <label>{{t('Nume','Name')}}
+        <input [name]="'p-name-'+code" [attr.name]="'p-name-'+code" [(ngModel)]="e.place.name[code]" maxlength="80" [placeholder]="e.place.name.en || e.place.name.ro || ''" />
+      </label>
+      <label>{{t('Descriere scurtă (opțional)','Short description (optional)')}}
+        <input [name]="'p-note-'+code" [attr.name]="'p-note-'+code" [(ngModel)]="e.place.note[code]" maxlength="200" [placeholder]="e.place.note.en || e.place.note.ro || ''" />
+      </label>
+    </div>
+    }
+    <div class="as-row">
+      <label>{{t('Categorie','Category')}}
+        <select name="p-cat" [(ngModel)]="e.place.cat">
+          @for (c of placeCats; track $index; let i = $index) {<option [ngValue]="i + 1">{{t(c[0], c[1])}}</option>}
+        </select>
+      </label>
+      <label>{{t('Iconiță','Icon')}}
+        <span class="as-pick-icon">
+          <span class="as-icon"><i-co [name]="e.place.icon" [s]="20" /></span>
+          <select name="p-icon" [(ngModel)]="e.place.icon">
+            @for (ic of iconChoices; track ic) {<option [value]="ic">{{t(iconNames[ic][0], iconNames[ic][1])}}</option>}
+          </select>
+        </span>
+      </label>
+    </div>
+    <label>{{t('Adresa pentru navigare (Google Maps, Waze, Bolt, Uber)','Address for navigation (Google Maps, Waze, Bolt, Uber)')}}
+      <input name="p-query" [(ngModel)]="e.place.query" maxlength="200" placeholder="ex. Strada Frații Buzești" />
+    </label>
+    <div class="as-row">
+      <label>{{t('Distanța de la apartament','Distance from the apartment')}}
+        @if (homePoint() && e.place.point) {
+        <input name="p-km-auto" [value]="'≈ ' + placeKm(e.place) + ' km · ' + t('calculat automat','worked out automatically')" readonly />
+        } @else {
+        <input type="number" name="p-km" min="0" max="500" step="1" [(ngModel)]="e.place.km" [placeholder]="t('km (gol = fără estimare)','km (empty = no estimate)')" />
+        }
+      </label>
+      <label class="as-photo-field">{{t('Poză','Photo')}}
+        <span class="as-pick-photo">
+          <img [src]="placePhoto(e.place.photo, true)" alt="" />
+          <button type="button" class="btn white" (click)="pick({kind:'place'})">{{t('Schimbă','Change')}}</button>
+        </span>
+      </label>
+    </div>
+    <label class="as-check"><input type="checkbox" name="p-ill" [(ngModel)]="e.place.illustrative" />{{t('Poză ilustrativă (nu e chiar locul acesta)','Illustrative photo (not this exact place)')}}</label>
+    @if (placeKm(e.place); as km) {
+    <div class="as-estimate">
+      <strong>{{t('Estimare pentru 2 persoane','Estimate for 2 people')}}</strong>
+      <span><i-co name="bus" [s]="16" />{{t('Autobuz','Bus')}} {{trip(km).bus}} lei</span>
+      <span><i-co name="car" [s]="16" />Uber / Bolt ≈ {{trip(km).ride}} lei</span>
+      <small>{{t('Vizitatorul alege numărul de persoane; costul se recalculează singur.','Visitors choose the number of people; the cost updates by itself.')}}</small>
+    </div>
+    }
+    @if (placeProblem(e.place); as problem) {<p class="as-warn">{{problem}}</p>}
+    <div class="pair">
+      <button class="btn dark" [disabled]="!!placeProblem(e.place)"><i-co name="check" [s]="17" />{{t('Salvează locul','Save place')}}</button>
+      <button type="button" class="btn white" (click)="place.set(null)">{{t('Renunță','Cancel')}}</button>
+    </div>
+  </form>
+  } @else {
+  <ul class="as-list">
+    @for (p of draft.places; track $index; let i = $index; let last = $last) {
+    <li>
+      <img class="as-thumb" [src]="placePhoto(p.photo, true)" alt="" />
+      <span class="as-main">
+        <strong>{{site.say(p.name)}}</strong>
+        <small>{{t(placeCats[p.cat - 1][0], placeCats[p.cat - 1][1])}} · {{p.km ? '≈ ' + p.km + ' km' : t('fără estimare de cursă','no ride estimate')}}{{p.point ? '' : ' · ' + t('fără pin pe hartă','no map pin')}}</small>
+      </span>
+      <span class="as-actions">
+        <button class="round white" [disabled]="i===0" (click)="move(draft.places,i,-1); save(t('Ordine salvată','Order saved'))" [attr.aria-label]="t('Mută sus','Move up')"><i-co name="raise" [s]="16" /></button>
+        <button class="round white" [disabled]="last" (click)="move(draft.places,i,1); save(t('Ordine salvată','Order saved'))" [attr.aria-label]="t('Mută jos','Move down')"><i-co name="down" [s]="16" /></button>
+        <button class="btn white" (click)="editPlace(i)">{{t('Editează','Edit')}}</button>
+        @if (confirm() !== 'p'+i) {
+        <button class="link red" (click)="confirm.set('p'+i)"><i-co name="trash" [s]="16" />{{t('Șterge','Delete')}}</button>
+        } @else {
+        <button class="btn danger" (click)="removePlace(i)">{{t('Sigur ștergi?','Delete for sure?')}}</button>
+        <button class="btn white" (click)="confirm.set('')">{{t('Nu','No')}}</button>
+        }
+      </span>
+    </li>
+    } @empty {
+    <li class="empty">{{t('Niciun loc. Apasă „Adaugă loc”.','No places. Press “Add place”.')}}</li>
+    }
+  </ul>
+  }
+</section>
 }
 
 @case ('settings') {
@@ -372,3 +498,16 @@
 </form>
 }
 }
+
+
+<dialog #picker class="msg-sheet as-picker" (close)="picking.set(null)" (click)="$event.target===picker && picker.close()">
+  <div class="msg-body">
+    <button type="button" class="round white close" (click)="picker.close()" [attr.aria-label]="t('Închide','Close')"><i-co name="x" [s]="18" /></button>
+    <h2><i-co name="images" [s]="20" />{{t('Alege o poză','Choose a photo')}}</h2>
+    <div class="as-grid">
+      @for (p of picking()?.kind === 'place' ? placePhotosAll() : photosAll(); track p) {
+      <button type="button" (click)="chosen(p)"><img [src]="placePhoto(p, true)" alt="" loading="lazy" /></button>
+      }
+    </div>
+  </div>
+</dialog>

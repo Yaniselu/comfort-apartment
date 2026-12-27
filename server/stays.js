@@ -8,7 +8,7 @@ import {
   scryptSync,
 } from "node:crypto";
 import { Temporal } from "@js-temporal/polyfill";
-import { siteSettings, publicSite, uploadKey, Invalid } from "./site.js";
+import { siteSettings, publicSite, uploadKey, Invalid, point } from "./site.js";
 
 export class AccessError extends Error {
   constructor(status, reason) {
@@ -304,7 +304,7 @@ export async function execute({
       const stored = await site.read();
       let settings;
       try {
-        settings = siteSettings(body, stored.value.uploads || []);
+        settings = siteSettings(body, stored.value.uploads || [], data.home || null);
       } catch (e) {
         if (e instanceof Invalid) throw new AccessError(400);
         throw e;
@@ -350,12 +350,45 @@ export async function execute({
         stays: Object.values(data.grants),
         site: stored?.value.settings || null,
         uploads: stored?.value.uploads || [],
+        home: data.home || null,
       };
     }
+    case "admin/home": {
+      // The apartment's pin, kept only in the encrypted snapshot. Places get
+      // their distance from it; the pin itself is never shown to visitors.
+      let home = null;
+      if (body.point !== null) {
+        try {
+          home = point(body.point);
+        } catch {
+          throw new AccessError(400);
+        }
+      }
+      data.home = home;
+      await save();
+      // Work the distances out again for the places already saved.
+      const stored = site ? await site.read() : null;
+      if (home && stored?.value.settings?.places) {
+        const settings = siteSettings(stored.value.settings, stored.value.uploads || [], home);
+        const { uploads, ...rest } = settings;
+        await site.write({ settings: rest, uploads }, stored.etag);
+      }
+      break;
+    }
+    case "admin/resolve":
+      return { url: await openShortLink(body.url) };
     case "admin/import": {
       const b = body.backup;
       check(b && typeof b === "object" && b.format === "comfort-apartment-backup" && b.version === 1);
       const guide = b.guide ? edited(b.guide) : null;
+      let home;
+      if (b.home !== undefined && b.home !== null) {
+        try {
+          home = point(b.home);
+        } catch {
+          throw new AccessError(400, "backup-site");
+        }
+      }
       check(Array.isArray(b.stays) && b.stays.length <= 500);
       const grants = {};
       for (const stay of b.stays) {
@@ -380,7 +413,7 @@ export async function execute({
         check(site);
         stored = await site.read();
         try {
-          settings = siteSettings(b.site, stored.value.uploads || []);
+          settings = siteSettings(b.site, stored.value.uploads || [], home ?? data.home ?? null);
         } catch (e) {
           if (e instanceof Invalid) throw new AccessError(400, "backup-site");
           throw e;
@@ -388,6 +421,7 @@ export async function execute({
       }
       data.grants = grants;
       if (guide) data.guide = guide;
+      if (home) data.home = home;
       await save();
       if (settings) {
         const { uploads, ...rest } = settings;
@@ -451,6 +485,7 @@ export async function execute({
     fixed: !!fixedGuide,
     custom: !!data.guide,
     user: account ? account.user : "admin",
+    home: data.home || null,
     site: stored?.value.settings ? publicSite(stored.value.settings) : null,
     uploads: stored?.value.uploads || [],
     stays: Object.values(data.grants).sort((a, b) =>
@@ -469,4 +504,40 @@ function picture(base64, max) {
     return { bytes, type: "image/webp" };
   check(bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff);
   return { bytes, type: "image/jpeg" };
+}
+
+// Short map links (maps.app.goo.gl/…) only say where they lead after a
+// redirect. Follows at most a few redirects, only between Google's map hosts,
+// and returns the final address; it never reads the pages themselves.
+const mapHosts = new Set([
+  "maps.app.goo.gl", "goo.gl", "g.co", "maps.google.com", "www.google.com", "google.com",
+  "www.google.ro", "google.ro", "consent.google.com",
+]);
+export async function openShortLink(value) {
+  check(typeof value === "string" && value.length <= 300);
+  let url;
+  try {
+    url = new URL(value.trim());
+  } catch {
+    throw new AccessError(400);
+  }
+  for (let hop = 0; hop < 5; hop++) {
+    check(url.protocol === "https:" && mapHosts.has(url.hostname), 400);
+    if (url.hostname === "consent.google.com" && url.searchParams.get("continue")) {
+      url = new URL(url.searchParams.get("continue"));
+      continue;
+    }
+    if (!["maps.app.goo.gl", "goo.gl", "g.co"].includes(url.hostname)) return url.href;
+    let r;
+    try {
+      r = await fetch(url.href, { method: "GET", redirect: "manual", signal: AbortSignal.timeout(6000) });
+    } catch {
+      throw new AccessError(502);
+    }
+    const next = r.headers.get("location");
+    await r.body?.cancel().catch(() => {});
+    check(next && r.status >= 300 && r.status < 400, 404);
+    url = new URL(next, url);
+  }
+  throw new AccessError(404);
 }

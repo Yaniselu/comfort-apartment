@@ -17,7 +17,12 @@ export const icons = new Set([
   "ban", "cigarette", "pet", "moon", "clock", "door", "key", "parking", "wifi", "bed", "tv",
   "fridge", "coffee", "bath", "sofa", "size", "heat", "shirt", "car", "check", "info", "phone",
   "pin", "lock", "star", "calendar", "food", "shopping", "images", "house", "language", "bus",
-  "train", "plane", "sun", "map", "bell",
+  "train", "plane", "sun", "map", "bell", "museum", "park", "hospital", "pill",
+]);
+// Pictures shipped for places (public/images/<name>.webp).
+export const placeImages = new Set([
+  "centre", "park", "museum", "square", "street", "btg", "malla", "mallb", "craft", "grill",
+  "soup", "medical", "clinic", "meds", "pharmacy", "rail", "air",
 ]);
 export const uploadKey = /^u-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -65,6 +70,47 @@ function photo(v, uploads) {
   ok(typeof v === "string" && (builtin.has(v) || (uploadKey.test(v) && uploads.has(v))));
   return v;
 }
+// "lat,lon" anywhere in Romania and around it.
+export function point(v) {
+  ok(typeof v === "string" && /^-?\d{1,2}\.\d{1,7},-?\d{1,3}\.\d{1,7}$/.test(v));
+  const [lat, lon] = v.split(",").map(Number);
+  ok(lat >= 43 && lat <= 49 && lon >= 19 && lon <= 31);
+  return `${lat.toFixed(5)},${lon.toFixed(5)}`;
+}
+// Road distance from the apartment, estimated from the straight line: city
+// streets are about 30% longer. Whole kilometres, so the apartment's own
+// position cannot be worked out from the distances shown.
+export function roadKm(from, to) {
+  const [a, b] = [from, to].map((p) => p.split(",").map(Number));
+  const rad = Math.PI / 180;
+  const h =
+    Math.sin(((b[0] - a[0]) * rad) / 2) ** 2 +
+    Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(((b[1] - a[1]) * rad) / 2) ** 2;
+  return Math.max(1, Math.round(2 * 6371 * Math.asin(Math.sqrt(h)) * 1.3));
+}
+function place(p, uploads, home) {
+  ok(isObject(p));
+  ok(Number.isInteger(p.cat) && p.cat >= 1 && p.cat <= 5 && icons.has(p.icon));
+  ok(typeof p.photo === "string" && (placeImages.has(p.photo) || builtin.has(p.photo) || (uploadKey.test(p.photo) && uploads.has(p.photo))));
+  const out = {
+    name: words(p.name, 80),
+    note: translated(p.note, 200) ?? {},
+    cat: p.cat,
+    icon: p.icon,
+    photo: p.photo,
+    query: text(p.query, 200, true),
+  };
+  if (p.point !== undefined && p.point !== null && p.point !== "") out.point = point(p.point);
+  // With the apartment's pin saved, the distance is always worked out here.
+  if (home && out.point) out.km = roadKm(home, out.point);
+  else if (p.km === null || p.km === undefined) out.km = null;
+  else {
+    ok(typeof p.km === "number" && Number.isFinite(p.km) && p.km >= 0.5 && p.km <= 500);
+    out.km = Math.round(p.km);
+  }
+  if (p.illustrative === true) out.illustrative = true;
+  return out;
+}
 function list(v, max) {
   ok(Array.isArray(v) && v.length <= max);
   return v;
@@ -97,7 +143,7 @@ function review(r) {
   return out;
 }
 
-export function siteSettings(body, uploadsList = []) {
+export function siteSettings(body, uploadsList = [], home = null) {
   ok(isObject(body));
   const uploads = new Set(uploadsList.map((u) => u.key));
   const t = body.times;
@@ -136,6 +182,7 @@ export function siteSettings(body, uploadsList = []) {
     ...(body.facilities === undefined ? {} : { facilities: list(body.facilities, 40).map((f) => iconText(f, 160)) }),
     ...(body.checklist === undefined ? {} : { checklist: list(body.checklist, 20).map((c) => words(c, 200)) }),
     ...(body.booking === undefined ? {} : { booking: bookingPath(body.booking) }),
+    ...(body.places === undefined ? {} : { places: list(body.places, 60).map((p) => place(p, uploads, home)) }),
     checkinPhoto: photo(body.checkinPhoto, uploads),
     missingPhoto: photo(body.missingPhoto, uploads),
     uploads: uploadsList,

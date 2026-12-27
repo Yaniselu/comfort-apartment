@@ -10,244 +10,9 @@ import {
 import { addresses, compareTrip, fleet } from "./transport";
 import { RouterLink } from "@angular/router";
 import { FormsModule } from "@angular/forms";
-import { Ui, Icon, IconName, MapLinks } from "./shared";
+import { Ui, Icon, MapLinks } from "./shared";
+import { Site, Place, placeCategories, placePhoto } from "./site";
 
-const categories = [
-  ["Toate", "All"],
-  ["De vizitat", "Sights"],
-  ["Shopping", "Shopping"],
-  ["Restaurante", "Restaurants"],
-  ["Sănătate", "Health"],
-  ["Transport", "Transport"],
-];
-type Place = {
-  ro: string;
-  en: string;
-  query: string;
-  cat: number;
-  icon: IconName;
-  km: number;
-  photo: string;
-  point?: string;
-  illustrative?: boolean;
-  note: string;
-  english: string;
-};
-export const places: Place[] = [
-  {
-    ro: "Centrul Vechi",
-    en: "Old Town",
-    query: "Strada Frații Buzești",
-    cat: 1,
-    icon: "museum",
-    km: 3,
-    photo: "centre",
-    point: "44.31539,23.79927",
-    note: "Străduțe pietonale, cafenele și terase",
-    english: "Pedestrian streets, cafés and terraces",
-  },
-  {
-    ro: "Parcul Romanescu",
-    en: "Romanescu Park",
-    query: "Parcul Nicolae Romanescu, intrarea principală",
-    cat: 1,
-    icon: "park",
-    km: 2,
-    photo: "park",
-    point: "44.30156,23.79996",
-    note: "Parcul Nicolae Romanescu · Lacul și podul suspendat",
-    english: "Nicolae Romanescu Park · Lake and suspension bridge",
-  },
-  {
-    ro: "Muzeul de Artă",
-    en: "Art Museum",
-    query: "Muzeul de Artă Craiova",
-    cat: 1,
-    icon: "museum",
-    km: 3,
-    photo: "museum",
-    point: "44.31914,23.79509",
-    note: "Palatul Jean Mihail și lucrări de Brâncuși",
-    english: "Jean Mihail Palace and works by Brâncuși",
-  },
-  {
-    ro: "Piața Mihai Viteazul",
-    en: "Mihai Viteazul Square",
-    query: "Piața Mihai Viteazul",
-    cat: 1,
-    icon: "pin",
-    km: 3,
-    photo: "square",
-    point: "44.31798,23.79493",
-    note: "Centrul orașului și Târgul de Crăciun, iarna",
-    english: "City centre and the winter Christmas market",
-  },
-  {
-    ro: "Strada Lipscani",
-    en: "Lipscani Street",
-    query: "Strada Lipscani",
-    cat: 1,
-    icon: "pin",
-    km: 3,
-    photo: "street",
-    point: "44.31667,23.79705",
-    note: "Plimbare prin centrul istoric",
-    english: "Old town promenade",
-  },
-  {
-    ro: "Grădina Botanică",
-    en: "Botanical Garden",
-    query: "Grădina Botanică Alexandru Buia, Strada Constantin Lecca",
-    cat: 1,
-    icon: "park",
-    km: 4,
-    photo: "btg",
-    point: "44.32422,23.78638",
-    note: "Grădina Botanică „Alexandru Buia”",
-    english: "Alexandru Buia Botanical Garden",
-  },
-  {
-    ro: "Electroputere Mall",
-    en: "Electroputere Mall",
-    query: "Electroputere Mall, Calea București 80",
-    cat: 2,
-    icon: "shopping",
-    km: 6,
-    photo: "malla",
-    point: "44.31205,23.83232",
-    illustrative: true,
-    note: "Magazine și restaurante pe Calea București",
-    english: "Shops and dining on Calea București",
-  },
-  {
-    ro: "Promenada Craiova",
-    en: "Promenada Craiova",
-    query: "Promenada Mall, Calea Severinului 61",
-    cat: 2,
-    icon: "shopping",
-    km: 6,
-    photo: "mallb",
-    point: "44.33075,23.77054",
-    illustrative: true,
-    note: "Mall pe Calea Severinului",
-    english: "Shopping mall on Calea Severinului",
-  },
-  {
-    ro: "Craft",
-    en: "Craft",
-    query: "CRAFT, Strada Eugeniu Carada 12",
-    cat: 3,
-    icon: "food",
-    km: 3,
-    photo: "craft",
-    point: "44.31520,23.80211",
-    illustrative: true,
-    note: "Pub și restaurant în centru",
-    english: "Central pub and restaurant",
-  },
-  {
-    ro: "Restaurant Epoca",
-    en: "Epoca Restaurant",
-    query: "Epoca Steak House & Wine Bar, Strada Alexandru Macedonski 51",
-    cat: 3,
-    icon: "food",
-    km: 3,
-    photo: "grill",
-    point: "44.31201,23.79991",
-    illustrative: true,
-    note: "Steakhouse și vinuri",
-    english: "Steakhouse and wine bar",
-  },
-  {
-    ro: "Casa Ghincea",
-    en: "Casa Ghincea",
-    query: "Restaurant Casa Ghincea, Strada Madona Dudu 31",
-    cat: 3,
-    icon: "food",
-    km: 3,
-    photo: "soup",
-    point: "44.31680,23.79173",
-    illustrative: true,
-    note: "Preparate românești",
-    english: "Romanian cuisine",
-  },
-  {
-    ro: "Spitalul Județean de Urgență",
-    en: "County Emergency Hospital",
-    query: "UPU Spitalul Clinic Județean de Urgență Craiova, Strada Tabaci 1",
-    cat: 4,
-    icon: "hospital",
-    km: 2,
-    photo: "medical",
-    point: "44.30529,23.79205",
-    illustrative: true,
-    note: "UPU · Strada Tabaci 1",
-    english: "Emergency department · Strada Tabaci 1",
-  },
-  {
-    ro: "Spitalul Filantropia",
-    en: "Filantropia Hospital",
-    query: "Spitalul Clinic Municipal Filantropia, Strada Filantropiei 1",
-    cat: 4,
-    icon: "hospital",
-    km: 4,
-    photo: "clinic",
-    point: "44.32211,23.79174",
-    illustrative: true,
-    note: "Spital clinic municipal",
-    english: "Municipal hospital",
-  },
-  {
-    ro: "Farmacii deschise acum",
-    en: "Open pharmacies",
-    query: "Farmacii deschise acum",
-    cat: 4,
-    icon: "pill",
-    km: 2,
-    photo: "meds",
-    illustrative: true,
-    note: "Caută în hartă și confirmă telefonic programul",
-    english: "Search the map and call to confirm opening hours",
-  },
-  {
-    ro: "Farmacia Dr. Max",
-    en: "Dr. Max pharmacy",
-    query: "Farmacia Dr Max Electroputere Mall, Calea București 80",
-    cat: 4,
-    icon: "pill",
-    km: 6,
-    photo: "pharmacy",
-    point: "44.31212,23.83198",
-    illustrative: true,
-    note: "Electroputere Mall · Verifică programul",
-    english: "Electroputere Mall · Check opening hours",
-  },
-  {
-    ro: "Gara Craiova",
-    en: "Craiova railway station",
-    query: "Gara Craiova",
-    cat: 5,
-    icon: "train",
-    km: 5,
-    photo: "rail",
-    point: "44.32883,23.81668",
-    note: "Trenuri regionale și interurbane",
-    english: "Regional and intercity trains",
-  },
-  {
-    ro: "Aeroportul Craiova",
-    en: "Craiova Airport",
-    query: "Aeroportul Internațional Craiova",
-    cat: 5,
-    icon: "plane",
-    km: 11,
-    photo: "air",
-    point: "44.31881,23.88910",
-    illustrative: true,
-    note: "Terminal pasageri · CRA",
-    english: "Passenger terminal · CRA",
-  },
-];
 const fold = (s: string) =>
   s
     .toLowerCase()
@@ -264,11 +29,11 @@ const fold = (s: string) =>
         /></a>
       </div>
       <div class="discover">
-        @for (p of items.slice(0, 4); track p.ro) {
+        @for (p of items().slice(0, 4); track $index) {
           <button class="city-card" (click)="select(p)">
-            <img [src]="'/images/' + p.photo + '.webp'" [alt]="t(p.ro, p.en)" />
+            <img [src]="photo(p.photo)" [alt]="say(p.name)" />
             <i-co name="up" class="round glass" [s]="19" />
-            <strong>{{ t(p.ro, p.en) }}</strong>
+            <strong>{{ say(p.name) }}</strong>
           </button>
         }
       </div>
@@ -299,12 +64,12 @@ const fold = (s: string) =>
         }
       </div>
       <div class="places">
-        @for (p of filtered(); track p.ro) {
+        @for (p of filtered(); track $index) {
           <button class="place panel" (click)="select(p)">
-            <img loading="lazy" [src]="'/images/' + p.photo + '.webp'" alt="" />
+            <img loading="lazy" [src]="photo(p.photo, true)" alt="" />
             <span
-              ><strong>{{ t(p.ro, p.en) }}</strong
-              ><small>{{ t(p.note, p.english) }}</small>
+              ><strong>{{ say(p.name) }}</strong
+              ><small>{{ say(p.note) }}</small>
               @if (p.illustrative) {
                 <small class="illustrative">{{
                   t("Imagine ilustrativă", "Illustrative photo")
@@ -337,24 +102,28 @@ const fold = (s: string) =>
       >
         <i-co name="x" />
       </button>
-      @let p = picked();
+      @if (picked(); as p) {
       <div class="trip-cover">
-        <img [src]="'/images/' + p.photo + '.webp'" alt="" />
+        <img [src]="photo(p.photo)" alt="" />
         @if (p.illustrative) {
           <span>{{ t("Imagine ilustrativă", "Illustrative photo") }}</span>
         }
       </div>
-      <h2 id="dest-title">{{ t(p.ro, p.en) }}</h2>
-      <p class="trip-note">{{ t(p.note, p.english) }}</p>
+      <h2 id="dest-title">{{ say(p.name) }}</h2>
+      @if (say(p.note)) {
+        <p class="trip-note">{{ say(p.note) }}</p>
+      }
       <map-links [query]="p.query" [point]="p.point" />
-      @if (p.point) {
+      @if (p.km) {
         <section class="trip">
           <h3>{{ t("Estimare cursă", "Ride estimate") }}</h3>
           <label class="dest-picker">
             {{ t("Destinație", "Destination") }}
-            <select [ngModel]="p.photo" (ngModelChange)="choose($event)">
-              @for (d of options; track d.photo) {
-                <option [value]="d.photo">{{ t(d.ro, d.en) }}</option>
+            <select [ngModel]="index()" (ngModelChange)="index.set(+$event)">
+              @for (d of items(); track $index; let i = $index) {
+                @if (d.km) {
+                  <option [value]="i">{{ say(d.name) }}</option>
+                }
               }
             </select>
             <i-co name="down" [s]="17" />
@@ -513,11 +282,11 @@ const fold = (s: string) =>
             >
           </details>
         </section>
-      } @else {
-        <button class="btn dark wide" (click)="choose('pharmacy')">
-          {{ t("Farmacia Dr. Max", "Dr. Max pharmacy") }} ·
-          {{ t("Estimare cursă", "Ride estimate") }}
+      } @else if (hasTrips()) {
+        <button class="btn dark wide" (click)="estimate()">
+          <i-co name="route" [s]="18" />{{ t("Estimare cursă", "Ride estimate") }}
         </button>
+      }
       }
     </dialog>`,
 })
@@ -525,52 +294,44 @@ export class Places {
   featured = input(false);
   ui = inject(Ui);
   t = this.ui.t;
-  items = places;
-  options = places.filter((p) => p.point);
-  cats = categories;
+  private site = inject(Site);
+  say = this.site.say;
+  photo = placePhoto;
+  items = computed(() => this.site.settings().places);
+  cats = placeCategories;
   sheet = viewChild.required<ElementRef<HTMLDialogElement>>("sheet");
   search = signal("");
   category = signal(0);
   people = signal(2);
-  picked = signal<Place>(places[0]);
-  quote = computed(() => compareTrip(this.picked().km, this.people()));
+  index = signal(0);
+  picked = computed<Place | undefined>(() => this.items()[this.index()] ?? this.items()[0]);
+  hasTrips = computed(() => this.items().some((p) => p.km));
+  quote = computed(() => compareTrip(this.picked()?.km ?? 0, this.people()));
   fleet = fleet;
-  links = computed(() => addresses(this.picked()));
+  links = computed(() => {
+    const p = this.picked();
+    return addresses({ query: p?.query ?? "", name: p ? this.say(p.name) : "", point: p?.point });
+  });
   copyForBolt() {
     void navigator.clipboard?.writeText(this.links().name).catch(() => {});
   }
-  choose(value: string) {
-    this.picked.set(this.options.find((p) => p.photo === value) ?? places[0]);
-  }
-  filtered = computed(() =>
-    places.filter(
+  filtered = computed(() => {
+    const q = fold(this.search().trim());
+    return this.items().filter(
       (p) =>
         (!this.category() || p.cat === this.category()) &&
-        fold(
-          this.t(p.ro, p.en) +
-            " " +
-            this.t(p.note, p.english) +
-            " " +
-            p.ro +
-            " " +
-            p.en +
-            " " +
-            p.query +
-            " " +
-            p.note +
-            " " +
-            p.english,
-        ).includes(fold(this.search().trim())),
-    ),
-  );
+        fold([this.say(p.name), this.say(p.note), p.name.ro, p.name.en, p.note.ro, p.note.en, p.query].join(" ")).includes(q),
+    );
+  });
   select(p: Place) {
-    this.picked.set(p);
-
+    this.index.set(Math.max(0, this.items().indexOf(p)));
     this.sheet().nativeElement.showModal();
     this.sheet().nativeElement.scrollTop = 0;
   }
   estimate() {
-    this.select(this.picked().point ? this.picked() : this.options[0]);
+    const list = this.items();
+    const p = this.picked();
+    this.select(p?.km ? p : (list.find((x) => x.km) ?? list[0]));
   }
   backdrop(e: Event) {
     if (e.target === this.sheet().nativeElement) {
