@@ -9,6 +9,7 @@ import {
 } from "node:crypto";
 import { Temporal } from "@js-temporal/polyfill";
 import { siteSettings, publicSite, uploadKey, Invalid, point } from "./site.js";
+import { withNewReviews, offered } from "./reviews.js";
 
 export class AccessError extends Error {
   constructor(status, reason) {
@@ -329,7 +330,7 @@ export async function execute({
           throw e;
         }
         const { uploads, ...rest } = settings;
-        return [{ settings: rest, uploads }, { site: publicSite(rest), uploads }];
+        return [{ ...value, settings: rest, uploads, offered: offered(value) }, { site: publicSite(rest), uploads }];
       });
     }
     case "admin/upload": {
@@ -397,7 +398,7 @@ export async function execute({
         await changeSite(site, (value) => {
           if (!value.settings?.places) return [value, null];
           const { uploads, ...rest } = siteSettings(value.settings, value.uploads || [], home);
-          return [{ settings: rest, uploads }, null];
+          return [{ ...value, settings: rest, uploads }, null];
         });
       }
       break;
@@ -452,7 +453,7 @@ export async function execute({
       await save();
       if (settings) {
         const { uploads, ...rest } = settings;
-        await changeSite(site, () => [{ settings: rest, uploads }, null]);
+        await changeSite(site, (value) => [{ ...value, settings: rest, uploads, offered: offered(value) }, null]);
       }
       break;
     }
@@ -513,7 +514,7 @@ export async function execute({
     custom: !!data.guide,
     user: account ? account.user : "admin",
     home: data.home || null,
-    site: stored?.value.settings ? publicSite(stored.value.settings) : null,
+    site: publicSite(withNewReviews(stored?.value)),
     uploads: stored?.value.uploads || [],
     stays: Object.values(data.grants).sort((a, b) =>
       a.start.localeCompare(b.start),

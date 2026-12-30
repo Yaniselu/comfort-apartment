@@ -1,6 +1,7 @@
 import { get, head, put, del, BlobPreconditionFailedError, BlobNotFoundError } from "@vercel/blob";
 import { AccessError, execute, guide } from "../server/stays.js";
 import { publicSite, uploadKey } from "../server/site.js";
+import { withNewReviews } from "../server/reviews.js";
 
 const filename = "comfort/guide-v1.enc";
 // The ETag of a download can be changed by compression on the way (JSON is
@@ -85,7 +86,7 @@ async function publicSettings() {
   // Each warm instance keeps a copy for a few seconds.
   if (Date.now() - cachedSite.at < 5000) return cachedSite.body;
   const { value } = await siteStore.read();
-  const body = { site: value.settings ? publicSite(value.settings) : null };
+  const body = { site: publicSite(withNewReviews(value)) };
   cachedSite = { at: Date.now(), body };
   return body;
 }

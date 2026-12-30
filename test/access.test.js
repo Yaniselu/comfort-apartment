@@ -381,3 +381,31 @@ test("places: validation, distances from the private apartment pin, short map li
     globalThis.fetch = real;
   }
 });
+
+test("a new real review is added once to an already saved site", async () => {
+  let data, file = { value: { settings: null, uploads: [] }, etag: undefined };
+  const store = { read: async () => data, write: async (bytes, etag) => { data = { bytes, etag: (etag || 0) + 1 }; } };
+  const site = {
+    read: async () => file,
+    write: async (value) => { file = { value: JSON.parse(JSON.stringify(value)), etag: "e" }; },
+    putPhoto: async () => {},
+    delPhoto: async () => {},
+  };
+  const key = randomBytes(32);
+  const call = (route, body = {}, bearer) =>
+    execute({ route, body, bearer, store, key, password: "server-pass", site, now });
+  const auth = "Bearer " + (await call("login", { username: "admin", password: "server-pass" })).token;
+  const old = { name: "Ana", country: "ro", original: "ro", reviewed: "2026-12-01", stay: "2026-11", nights: 2, score: 9, title: { ro: "Bine" } };
+  const base = { times: { checkin: "15:00", checkout: "11:00" }, hero: [{ room: "living", photo: "29", focus: "50% 50%" }], gallery: [], checkinPhoto: "34", missingPhoto: "25" };
+  // A site saved before the review existed.
+  file = { value: { settings: { ...base, reviews: [{ ...old, id: "8a1ff1f5-45e3-4f36-aebf-1d9d02a4b004", country: "RO" }] }, uploads: [] }, etag: "e" };
+  let dash = await call("admin/dashboard", {}, auth);
+  assert.deepEqual(dash.site.reviews.map((r) => r.name), ["Kaloyan", "Ana"]);
+  assert.equal(dash.site.reviews[0].title.en, "Perfect apartment. I recommend it for everyone who want to go to Craiova.");
+  // Saving keeps it; deleting it keeps it deleted.
+  await call("admin/site", { ...base, reviews: dash.site.reviews }, auth);
+  assert.equal(file.value.settings.reviews.length, 2);
+  await call("admin/site", { ...base, reviews: dash.site.reviews.slice(1) }, auth);
+  dash = await call("admin/dashboard", {}, auth);
+  assert.deepEqual(dash.site.reviews.map((r) => r.name), ["Ana"]);
+});
